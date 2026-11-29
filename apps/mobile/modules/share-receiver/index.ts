@@ -4,9 +4,12 @@ type ShareReceiverNative = {
   setShareKey(key: string, apiUrl: string): void;
   getShareKey(): string | null;
   clearShareKey(): void;
+  /** iOS only: links the share extension queued while offline. */
+  getPendingShares?(): string[];
+  removePendingShares?(sent: string[]): void;
 };
 
-/** Android only; null on web and in builds without the native module. */
+/** Android and iOS; null on web and in builds without the native module. */
 const Native = requireOptionalNativeModule<ShareReceiverNative>("ShareReceiver");
 
 export const backgroundSharingAvailable = Native != null;
@@ -21,4 +24,12 @@ export function getShareKey(): string | null {
 
 export function clearShareKey() {
   Native?.clearShareKey();
+}
+
+export function getPendingShares(): string[] {
+  return Native?.getPendingShares?.() ?? [];
+}
+
+export function removePendingShares(sent: string[]) {
+  Native?.removePendingShares?.(sent);
 }

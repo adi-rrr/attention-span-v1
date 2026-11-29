@@ -1,17 +1,24 @@
-import { API_URL, api } from "../api";
+import { AppState } from "react-native";
+import { API_URL, ApiError, api } from "../api";
 import {
   backgroundSharingAvailable,
   clearShareKey,
+  getPendingShares,
   getShareKey,
+  removePendingShares,
   setShareKey,
 } from "../../modules/share-receiver";
+import { createSave } from "./createSave";
+import { detectPlatform } from "./platform";
 
 /**
  * After sign-in, give the phone's invisible share receiver its own key, so
- * shares save in the background without opening the app. Android only.
+ * shares save in the background without opening the app. Android and iOS.
  */
 export async function ensureShareKey(): Promise<void> {
   if (!backgroundSharingAvailable) return;
+  watchPendingShares();
+  void sendPendingShares();
   const existing = getShareKey();
   if (existing) {
     // The API address can change (a new build, or the dev Mac's IP), so
@@ -39,4 +46,35 @@ export async function releaseShareKey(): Promise<void> {
 /** The session ended on its own: drop the key so the next account gets its own. */
 export function forgetShareKey(): void {
   clearShareKey();
+}
+
+let watching = false;
+
+/** iOS: also send queued shares whenever the app comes back to the front. */
+function watchPendingShares(): void {
+  if (watching) return;
+  watching = true;
+  AppState.addEventListener("change", (state) => {
+    if (state === "active") void sendPendingShares();
+  });
+}
+
+/**
+ * iOS: send links the share extension queued while offline. A link leaves the
+ * queue once the server has answered for it ("saved", "already saved", or a
+ * link it won't take); no connection or a server error keeps it for next time.
+ */
+async function sendPendingShares(): Promise<void> {
+  const links = getPendingShares();
+  if (links.length === 0) return;
+  const answered: string[] = [];
+  for (const link of links) {
+    try {
+      await createSave({ platform: detectPlatform(link), source_url: link });
+      answered.push(link);
+    } catch (e) {
+      if (e instanceof ApiError && e.status < 500) answered.push(link);
+    }
+  }
+  removePendingShares(answered);
 }
