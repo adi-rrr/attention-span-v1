@@ -39,6 +39,7 @@
         }
       ],
       "./plugins/withBackgroundShareExtension",
+      "./plugins/withSpacedPathFix",
       [
         "expo-notifications",
         {

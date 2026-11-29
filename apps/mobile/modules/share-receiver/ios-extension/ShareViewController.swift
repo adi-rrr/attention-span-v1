@@ -25,8 +25,9 @@ class ShareViewController: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    view.backgroundColor = .clear
-    view.isOpaque = false
+    // iOS shows share extensions on their own sheet, so the card sits in the
+    // middle of it; the app being shared from stays open underneath.
+    view.backgroundColor = .white
     buildCard()
     label.text = "Saving to Intent…"
     view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(close)))
@@ -219,7 +220,7 @@ class ShareViewController: UIViewController {
     NSLayoutConstraint.activate([
       card.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 16),
       card.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -16),
-      card.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -16),
+      card.centerYAnchor.constraint(equalTo: safe.centerYAnchor),
       dot.widthAnchor.constraint(equalToConstant: 8),
       dot.heightAnchor.constraint(equalToConstant: 8),
       dot.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 18),
