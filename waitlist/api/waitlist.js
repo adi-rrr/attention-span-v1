@@ -39,9 +39,12 @@ module.exports = async function handler(req, res) {
   const source = clean(body.source, 120) || null;
 
   try {
+    // No conflict target on purpose: naming the column would need read access
+    // to it, and this database login can only insert. The unique index on
+    // lower(email) still turns a repeat signup into a quiet no-op.
     const { rows } = await getPool().query(
       `INSERT INTO waitlist (email, source) VALUES ($1, $2)
-       ON CONFLICT (lower(email)) DO NOTHING
+       ON CONFLICT DO NOTHING
        RETURNING true AS inserted`,
       [email, source],
     );

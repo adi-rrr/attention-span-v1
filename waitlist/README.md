@@ -16,8 +16,11 @@ waitlist/
    Framework Preset: Other. Leave Build Command and Output Directory empty
    (vercel.json already says: no build, serve `public/`).
 3. Add one environment variable: `WAITLIST_DATABASE_URL`: the Postgres connection
-   string of the Supabase project `attention-span` (the same project as the app;
-   the `waitlist` table lives there, with row level security on).
+   string of the insert-only login `waitlist_writer` (it can only add a signup;
+   see `db/waitlist.sql`). The same Supabase project as the app holds the table,
+   with row level security on. For a local copy, `waitlist/.env.local` holds the
+   value and is git-ignored. In Vercel use Settings, Environment Variables,
+   Import .env.
 4. Deploy. Nothing else in the repo is involved.
 
 ## Run locally
