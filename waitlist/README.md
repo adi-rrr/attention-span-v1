@@ -5,8 +5,7 @@ app (`apps/api`, `apps/mobile`) and shares no code with it.
 
 ```
 waitlist/
-  index.html          the page (all styles and script inline)
-  img/                images
+  public/             the page (index.html, all styles and script inline) and img/
   api/waitlist.js     POST /api/waitlist: inserts an email into the waitlist table
   db/waitlist.sql     the table (already in the hosted Supabase database)
   vercel.json, package.json
@@ -14,10 +13,12 @@ waitlist/
 
 ## Deploy (its own Vercel project)
 1. In Vercel, add a project from this repo and set **Root Directory** to `waitlist`.
-2. Add one environment variable: `WAITLIST_DATABASE_URL`: the Postgres connection
+   Framework Preset: Other. Leave Build Command and Output Directory empty
+   (vercel.json already says: no build, serve `public/`).
+3. Add one environment variable: `WAITLIST_DATABASE_URL`: the Postgres connection
    string of the Supabase project `attention-span` (the same project as the app;
    the `waitlist` table lives there, with row level security on).
-3. Deploy. Nothing else in the repo is involved.
+4. Deploy. Nothing else in the repo is involved.
 
 ## Run locally
 ```bash
