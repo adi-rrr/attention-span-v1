@@ -117,20 +117,6 @@
   .step p { margin: 0; color: var(--ink-soft); }
   .num { font-family: "Inter Tight"; font-weight: 800; font-size: 26px; color: var(--orange-deep); }
 
-  .melt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 34px; }
-  .card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 22px; padding: 22px; }
-  .card .hand { font-size: 34px; line-height: 1; }
-  .card p { margin: 10px 0 0; color: var(--ink-soft); }
-  .card.d { background: var(--yellow-soft); border-color: transparent; }
-  .card.d .hand { color: var(--ink); }
-  .card.l { background: var(--orange); border-color: transparent; color: #fff; }
-  .card.l p { color: #FFE9DC; }
-
-  .swipes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 30px; }
-  .sw { border: 1.5px solid var(--ink); border-radius: 18px; padding: 16px; background: var(--surface); }
-  .sw b { display: block; font-size: 18px; margin-bottom: 4px; }
-  .sw span { color: var(--muted); font-size: 15px; }
-
   .final { text-align: center; }
   .final form { margin: 28px auto 0; text-align: left; }
   footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -139,8 +125,7 @@
   @media (max-width: 860px) {
     .hero { grid-template-columns: 1fr; gap: 36px; padding-top: 16px; }
     .phone-stage { order: -1; }
-    .pains, .steps, .melt { grid-template-columns: 1fr; }
-    .swipes { grid-template-columns: 1fr 1fr; }
+    .pains, .steps { grid-template-columns: 1fr; }
     .row { flex-direction: column; }
     section { padding: 56px 0; }
   }
@@ -171,9 +156,7 @@
 
 <section class="problem">
   <div class="wrap">
-    <div class="eyebrow">The problem</div>
-    <h2 class="display">The recipe for tomorrow. The café to try. The workout to add. We save them with real intent, and never go back.</h2>
-    <blockquote class="quote" style="margin-left:0;margin-right:0">“What we need most is the capacity to know where attention is, moment by moment, and greater agency over our attention so we can direct it intentionally.”</blockquote>
+    <blockquote class="quote" style="margin-left:0;margin-right:0;margin-top:0">“What we need most is the capacity to know where attention is, moment by moment, and greater agency over our attention so we can direct it intentionally.”</blockquote>
     <p class="sub">Amishi Jha, neuroscience professor at the University of Miami (<a class="cite" href="https://climate.uchicago.edu/news/how-to-rebuild-your-broken-attention-span/" target="_blank" rel="noopener">via Vox, UChicago ↗</a>).</p>
     <div class="pains">
       <div class="pain">A new feed buries why you saved it.</div>
@@ -207,24 +190,6 @@
         <h3>Mirror shows what you did</h3>
         <p>What you acted on vs what you saved, honestly. Plans get reminders; places come back when you're near.</p>
       </div>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <div class="eyebrow">Why it works</div>
-    <h2 class="display">We act on deadlines. So every save gets one.</h2>
-    <div class="melt">
-      <div class="card"><div class="hand">fresh</div><p>No rush. Plenty of time to enjoy it this week.</p></div>
-      <div class="card d"><div class="hand">dripping</div><p>Halfway gone. A nudge to decide before it slips.</p></div>
-      <div class="card l"><div class="hand">last day</div><p>Act on it, plan it, or let it go. Your call.</p></div>
-    </div>
-    <div class="swipes">
-      <div class="sw"><b>← Let go</b><span>Not for you anymore</span></div>
-      <div class="sw"><b>↑ Plan it</b><span>Gets a date and a reminder</span></div>
-      <div class="sw"><b>↓ Distill it</b><span>Keep the one-line lesson</span></div>
-      <div class="sw"><b>Did it →</b><span>Counts in your Mirror</span></div>
     </div>
   </div>
 </section>
