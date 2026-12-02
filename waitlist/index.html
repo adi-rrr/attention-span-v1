@@ -258,9 +258,8 @@
 </template>
 
 <script>
-  // Local: the API runs on :3001 at the root. Deployed: same origin under /api.
-  const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
-  const API = LOCAL ? "http://localhost:3001" : "/api";
+  // The waitlist has its own tiny API (api/waitlist.js), served from the same site.
+  const API = "/api";
   const params = new URLSearchParams(location.search);
   let referrer = "";
   try { referrer = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) {}
