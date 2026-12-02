@@ -5,6 +5,7 @@
   "buildCommand": "npm run build:vercel",
   "outputDirectory": "apps/mobile/dist",
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }],
+  "redirects": [{ "source": "/app/:path*", "destination": "/:path*", "permanent": false }],
   "functions": {
     "api/index.ts": { "maxDuration": 30 }
   }
