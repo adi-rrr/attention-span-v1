@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intent · Join the waitlist</title>
+<meta name="description" content="You saved it. You never did it. Intent turns every save into a decision: do it, plan it, keep the lesson, or let it go. Join the invite-only beta.">
+<link rel="icon" href="img/icon.png">
+<meta property="og:title" content="Intent · Turn intent into action">
+<meta property="og:description" content="Every save fades on its own clock, so you finally act on it. Join the invite-only beta.">
+<meta property="og:image" content="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Gochi+Hand&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* The app's own palette (apps/mobile/src/theme.tsx). */
+  :root {
+    /* "Paper & Navy": white paper, navy ink and buttons, a yellow
+       highlighter for the word that matters, orange only when urgent. */
+    --bg: #FFFFFF;
+    --surface: #F4F6FA;
+    --ink: #1B2A4A;
+    --ink-soft: #2E3D5C;
+    --muted: #4A5873;
+    --line: #E3E8F0;
+    --chip: #EEF1F6;
+    --orange: #E2551A;
+    --orange-deep: #C2410C;
+    --peach: #FFE1CC;
+    --yellow: #F6E82C;
+    --yellow-soft: #FBF3A6;
+    --navy: #1B2A4A;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Inter Tight", system-ui, sans-serif; line-height: 1.5;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .hand { font-family: "Inter Tight", sans-serif; font-weight: 800; letter-spacing: -0.02em; }
+  .display { font-family: "Inter Tight", sans-serif; font-weight: 800; letter-spacing: -0.035em; }
+
+  /* Nav */
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+  nav img { height: 44px; transform: rotate(-3deg); }
+  nav a.cta { font-weight: 600; color: var(--ink); text-decoration: none; border: 1.5px solid var(--ink); border-radius: 999px; padding: 9px 18px; }
+  nav a.cta:hover { background: var(--ink); color: var(--bg); }
+
+  /* Hero */
+  .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; padding: 40px 0 72px; }
+  .kicker { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; color: var(--ink); background: var(--yellow); padding: 6px 12px; border-radius: 999px; }
+  h1 { font-size: clamp(38px, 6vw, 72px); line-height: 1.02; margin: 18px 0 18px; }
+  h1 .line { display: block; white-space: nowrap; }
+  h1 .strike { position: relative; white-space: nowrap; }
+  h1 .strike::after { content: ""; position: absolute; left: -2%; right: -2%; top: 52%; height: .09em; background: var(--orange); transform: rotate(-2deg); border-radius: 4px; }
+  .lede { font-size: 20px; color: var(--ink-soft); max-width: 540px; margin: 0 0 28px; }
+
+  /* Form */
+  form { background: var(--surface); border: 1.5px solid var(--ink); border-radius: 22px; padding: 18px; max-width: 540px; box-shadow: 6px 6px 0 var(--ink); }
+  .row { display: flex; gap: 10px; }
+  input[type=email], input[type=text] {
+    flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 14px 16px; border-radius: 14px;
+    border: 1.5px solid var(--line); background: #fff; color: var(--ink);
+  }
+  input:focus { outline: none; border-color: var(--ink); }
+  button {
+    font: inherit; font-weight: 700; font-size: 17px; border: 0; border-radius: 14px; padding: 14px 20px;
+    background: var(--ink); color: #fff; cursor: pointer; white-space: nowrap;
+  }
+  button:hover { background: var(--ink-soft); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .fine { font-size: 13px; color: var(--muted); margin: 12px 2px 0; }
+  .hp { position: absolute; left: -9999px; }
+  .msg { margin: 12px 2px 0; font-weight: 600; }
+  .msg.err { color: #B3261E; }
+  .done { text-align: center; padding: 18px 8px; }
+  .done .big { font-size: 34px; line-height: 1.1; margin: 6px 0; }
+  .done p { color: var(--ink-soft); margin: 6px 0 0; }
+
+  /* Phone */
+  .phone-stage { position: relative; display: flex; justify-content: center; }
+  /* The hero image carries its own phone frame, so no extra frame here. */
+  .phone { width: min(300px, 70vw); transform: rotate(3deg); filter: drop-shadow(0 30px 30px rgba(27,42,74,.28)); }
+  .phone img { display: block; width: 100%; height: auto; }
+  .badge { position: absolute; font-family: "Gochi Hand", cursive; font-size: 26px; padding: 4px 14px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--surface); box-shadow: 3px 3px 0 var(--ink); }
+  .badge.fresh { top: 8%; left: 2%; transform: rotate(-8deg); }
+  .badge.drip { top: 44%; right: -2%; background: var(--yellow-soft); color: var(--ink); transform: rotate(6deg); }
+  .badge.last { bottom: 10%; left: 0; background: var(--orange); color: #fff; transform: rotate(-4deg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .badge { animation: bob 5s ease-in-out infinite; }
+    .badge.drip { animation-delay: -1.6s; }
+    .badge.last { animation-delay: -3.2s; }
+    @keyframes bob { 0%,100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+  }
+
+  /* Sections */
+  section { padding: 72px 0; }
+  .eyebrow { font-weight: 700; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--orange-deep); }
+  h2 { font-size: clamp(32px, 4.5vw, 52px); line-height: 1.02; margin: 10px 0 14px; }
+  .sub { font-size: 18px; color: var(--ink-soft); max-width: 640px; margin: 0; }
+
+  .problem { background: var(--ink); color: var(--bg); }
+  .problem .eyebrow { color: var(--yellow); }
+  .problem .sub { color: #C9D1DE; }
+  .problem a.cite { color: var(--yellow); text-decoration: underline; text-underline-offset: 3px; }
+  .problem a.cite:hover { color: #fff; }
+  .problem .quote { font-family: "Inter Tight"; font-weight: 800; letter-spacing: -0.025em; line-height: 1.12; font-size: clamp(26px, 3.8vw, 42px); color: var(--yellow); margin: 28px 0 10px; max-width: 880px; }
+  .pains { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 34px; }
+  .pain { border-top: 1.5px solid #3A4A6B; padding-top: 14px; font-size: 18px; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 40px; }
+  .step .shot { background: var(--ink); border-radius: 34px; padding: 8px; max-width: 250px; margin: 0 auto 18px; }
+  .step .shot img { display: block; width: 100%; border-radius: 27px; }
+  .step h3 { font-size: 22px; margin: 0 0 6px; }
+  .step p { margin: 0; color: var(--ink-soft); }
+  .num { font-family: "Inter Tight"; font-weight: 800; font-size: 26px; color: var(--orange-deep); }
+
+  .melt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 34px; }
+  .card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 22px; padding: 22px; }
+  .card .hand { font-size: 34px; line-height: 1; }
+  .card p { margin: 10px 0 0; color: var(--ink-soft); }
+  .card.d { background: var(--yellow-soft); border-color: transparent; }
+  .card.d .hand { color: var(--ink); }
+  .card.l { background: var(--orange); border-color: transparent; color: #fff; }
+  .card.l p { color: #FFE9DC; }
+
+  .swipes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 30px; }
+  .sw { border: 1.5px solid var(--ink); border-radius: 18px; padding: 16px; background: var(--surface); }
+  .sw b { display: block; font-size: 18px; margin-bottom: 4px; }
+  .sw span { color: var(--muted); font-size: 15px; }
+
+  .final { text-align: center; }
+  .final form { margin: 28px auto 0; text-align: left; }
+  footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  footer img { height: 34px; transform: rotate(-3deg); }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 36px; padding-top: 16px; }
+    .phone-stage { order: -1; }
+    .pains, .steps, .melt { grid-template-columns: 1fr; }
+    .swipes { grid-template-columns: 1fr 1fr; }
+    .row { flex-direction: column; }
+    section { padding: 56px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <img src="img/logo-tape.png" alt="intent.">
+    <a class="cta" href="#join">Join the waitlist</a>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <span class="kicker">● Invite-only beta</span>
+      <h1 class="display"><span class="line">You saved it.</span> <span class="line">You never</span> <span class="line"><span class="strike">did</span> it.</span></h1>
+      <p class="lede">Intent turns every post you save into a decision: do it, plan it, keep the lesson, or let it go. Saves fade on their own clock, so the good ones actually happen.</p>
+      <div id="join"></div>
+    </div>
+    <div class="phone-stage" aria-hidden="true">
+      <div class="phone"><img src="img/swipe-hero.webp" alt=""></div>
+      <span class="badge fresh">fresh</span>
+      <span class="badge drip">dripping</span>
+      <span class="badge last">last day</span>
+    </div>
+  </header>
+</div>
+
+<section class="problem">
+  <div class="wrap">
+    <div class="eyebrow">The problem</div>
+    <h2 class="display">The recipe for tomorrow. The café to try. The workout to add. We save them with real intent, and never go back.</h2>
+    <blockquote class="quote" style="margin-left:0;margin-right:0">“What we need most is the capacity to know where attention is, moment by moment, and greater agency over our attention so we can direct it intentionally.”</blockquote>
+    <p class="sub">Amishi Jha, neuroscience professor at the University of Miami (<a class="cite" href="https://climate.uchicago.edu/news/how-to-rebuild-your-broken-attention-span/" target="_blank" rel="noopener">via Vox, UChicago ↗</a>).</p>
+    <div class="pains">
+      <div class="pain">A new feed buries why you saved it.</div>
+      <div class="pain">Your pile gets too big to go back to.</div>
+      <div class="pain">Nothing reminds you when it matters.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2 class="display">Share. Decide. Do.</h2>
+    <p class="sub">Share any post to Intent and keep scrolling. It saves in the background, and the AI sorts it for you.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="shot"><img src="img/inbox.png" alt="Intent inbox: saves melting, each with a fade clock" loading="lazy"></div>
+        <div class="num">1 · it lands</div>
+        <h3>Your saves start to melt</h3>
+        <p>Every save gets a category and its own clock. Nothing piles up forever.</p>
+      </div>
+      <div class="step">
+        <div class="shot"><img src="img/swipe.png" alt="Swipe card: let go, plan it, distill it, did it" loading="lazy"></div>
+        <div class="num">2 · you decide</div>
+        <h3>Two minutes, one swipe each</h3>
+        <p>Let go, plan it, keep the lesson, or mark it done. Decisions, not a backlog.</p>
+      </div>
+      <div class="step">
+        <div class="shot"><img src="img/mirror.png" alt="Mirror: what you acted on versus what you saved" loading="lazy"></div>
+        <div class="num">3 · you see it</div>
+        <h3>Mirror shows what you did</h3>
+        <p>What you acted on vs what you saved, honestly. Plans get reminders; places come back when you're near.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Why it works</div>
+    <h2 class="display">We act on deadlines. So every save gets one.</h2>
+    <div class="melt">
+      <div class="card"><div class="hand">fresh</div><p>No rush. Plenty of time to enjoy it this week.</p></div>
+      <div class="card d"><div class="hand">dripping</div><p>Halfway gone. A nudge to decide before it slips.</p></div>
+      <div class="card l"><div class="hand">last day</div><p>Act on it, plan it, or let it go. Your call.</p></div>
+    </div>
+    <div class="swipes">
+      <div class="sw"><b>← Let go</b><span>Not for you anymore</span></div>
+      <div class="sw"><b>↑ Plan it</b><span>Gets a date and a reminder</span></div>
+      <div class="sw"><b>↓ Distill it</b><span>Keep the one-line lesson</span></div>
+      <div class="sw"><b>Did it →</b><span>Counts in your Mirror</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <div class="eyebrow">Early access</div>
+    <h2 class="display">Stop hoarding. Start doing.</h2>
+    <p class="sub" style="margin: 0 auto;">We're letting people in a few at a time. Join the list and we'll email your invite.</p>
+    <div id="join2"></div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <img src="img/logo-tape.png" alt="intent.">
+    <span>Turn intent into action. · Made in India</span>
+  </footer>
+</div>
+
+<template id="form-tpl">
+  <form novalidate>
+    <div class="row">
+      <input type="email" name="email" placeholder="you@email.com" autocomplete="email" required aria-label="Email address">
+      <button type="submit">Join the waitlist</button>
+    </div>
+    <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="fine">Invite-only beta on iOS and Android. One email when your spot opens.</p>
+    <p class="msg" role="status" aria-live="polite"></p>
+  </form>
+</template>
+
+<script>
+  // Local: the API runs on :3001 at the root. Deployed: same origin under /api.
+  const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
+  const API = LOCAL ? "http://localhost:3001" : "/api";
+  const params = new URLSearchParams(location.search);
+  let referrer = "";
+  try { referrer = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) {}
+  const source = (params.get("utm_source") || params.get("ref") || referrer || "").slice(0, 120);
+  const joined = (() => { try { return localStorage.getItem("intent_waitlist") === "1"; } catch (e) { return false; } })();
+
+  function doneHTML() {
+    return '<div class="done"><div class="hand" style="font-size:24px;color:var(--orange-deep)">you’re in line</div>' +
+      '<div class="display big">You’re on the list.</div>' +
+      '<p>We’ll email you an invite to sign in and start using Intent.</p></div>';
+  }
+
+  for (const id of ["join", "join2"]) {
+    const host = document.getElementById(id);
+    if (joined) { host.innerHTML = '<form>' + doneHTML() + '</form>'; continue; }
+    host.appendChild(document.getElementById("form-tpl").content.cloneNode(true));
+    const form = host.querySelector("form");
+    const msg = form.querySelector(".msg");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      msg.textContent = ""; msg.classList.remove("err");
+      const email = form.email.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        msg.textContent = "That email doesn’t look right."; msg.classList.add("err"); form.email.focus(); return;
+      }
+      const btn = form.querySelector("button"); btn.disabled = true; btn.textContent = "Joining…";
+      try {
+        const res = await fetch(API + "/waitlist", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, source: source || undefined, website: form.website.value }),
+        });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Something went wrong");
+        try { localStorage.setItem("intent_waitlist", "1"); } catch (e) {}
+        document.querySelectorAll("#join form, #join2 form").forEach((f) => (f.innerHTML = doneHTML()));
+      } catch (err) {
+        msg.textContent = "Couldn’t join right now. Please try again."; msg.classList.add("err");
+        btn.disabled = false; btn.textContent = "Join the waitlist";
+      }
+    });
+  }
+</script>
+</body>
+</html>
