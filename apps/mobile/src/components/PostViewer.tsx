@@ -9,7 +9,6 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { WebView, type WebViewNavigation } from "react-native-webview";
-import { scheduleReturnNudge } from "../reminders/notifications";
 import { displayTitle } from "../text";
 import { Text, colors } from "../theme";
 import type { Save } from "../types";
@@ -30,14 +29,10 @@ export function instagramEmbedUrl(url: string | null | undefined): string | null
   return code ? `https://www.instagram.com/p/${code}/embed/captioned/` : null;
 }
 
-/** How long after leaving for Instagram we nudge the user back. */
-const RETURN_NUDGE_MS = 3 * 60 * 1000;
-
 /**
  * The post inside our app, in a floating window that never goes full screen
  * (video included), so the user doesn't drift into the Instagram feed.
- * Links inside the post stay put; "Open in Instagram" is the only way out,
- * and it schedules a nudge to come back.
+ * Links inside the post stay put; "Open in Instagram" is the only way out.
  */
 export function PostViewer({ save, onClose }: Props) {
   const { width, height } = useWindowDimensions();
@@ -47,11 +42,6 @@ export function PostViewer({ save, onClose }: Props) {
   function openInInstagram() {
     if (!save?.source_url) return;
     void Linking.openURL(save.source_url);
-    void scheduleReturnNudge({
-      saveId: save.id,
-      title: displayTitle(save),
-      fireAt: new Date(Date.now() + RETURN_NUDGE_MS),
-    }).catch(() => {});
     onClose();
   }
 

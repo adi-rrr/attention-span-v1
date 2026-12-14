@@ -77,17 +77,8 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : Worker(conte
     }
   }
 
-  private fun savedMessage(body: JSONObject?): String {
-    val created = parseIso(body?.optString("created_at"))
-    val expires = parseIso(body?.optString("expires_at"))
-    val days =
-      if (created != null && expires != null) {
-        Math.round((expires - created) / 86_400_000.0).toInt().coerceAtLeast(1)
-      } else {
-        7
-      }
-    return "Saved · fades in $days days unless you act on it"
-  }
+  @Suppress("UNUSED_PARAMETER")
+  private fun savedMessage(body: JSONObject?): String = "Saved in Intent"
 
   private fun duplicateMessage(body: JSONObject?): String {
     val savedAt = parseIso(body?.optString("saved_at"))

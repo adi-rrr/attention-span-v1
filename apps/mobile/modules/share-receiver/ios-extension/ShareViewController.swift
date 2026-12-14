@@ -171,11 +171,7 @@ class ShareViewController: UIViewController {
   }
 
   private func savedMessage(_ reply: [String: Any]?) -> String {
-    var days = 7
-    if let created = date(reply?["created_at"]), let expires = date(reply?["expires_at"]) {
-      days = max(1, Int((expires.timeIntervalSince(created) / 86_400).rounded()))
-    }
-    return "Saved · fades in \(days) days unless you act on it"
+    "Saved in Intent"
   }
 
   private func duplicateMessage(_ reply: [String: Any]?) -> String {
