@@ -10,6 +10,10 @@ import { pushFireRoutes, pushRoutes } from "./routes/push.js";
 import { lifecycleRoutes } from "./routes/lifecycle.js";
 import { shareKeyRoutes } from "./routes/shareKeys.js";
 import { categoryRoutes } from "./routes/categories.js";
+import { mediaRoutes } from "./routes/media.js";
+import { instagramWebhookRoutes } from "./routes/instagramWebhook.js";
+import { instagramLinkRoutes } from "./routes/instagramLink.js";
+import { actionLoopRoutes } from "./routes/actionLoop.js";
 import { sweepExpiredSaves } from "./services/lifecycle.js";
 import { authenticate } from "./auth.js";
 
@@ -37,13 +41,17 @@ export async function buildApp(
   });
 
   app.addHook("onRequest", async (req, reply) => {
-    // Open without signing in: CORS preflight, the health check, and the
-    // signed QStash callback that fires reminder pushes.
+    // Open without signing in: CORS preflight, the health check, the
+    // signed QStash callback that fires reminder pushes, and post images
+    // (their links carry a signature instead), and Instagram's webhook (it
+    // checks a verify token and a signature itself).
     const path = req.url.split("?")[0] ?? "";
     const open =
       req.method === "OPTIONS" ||
       path === `${prefix}/health` ||
-      path === `${prefix}/push/fire`;
+      path === `${prefix}/push/fire` ||
+      path === `${prefix}/webhooks/instagram` ||
+      (req.method === "GET" && path.startsWith(`${prefix}/media/`));
     if (open) return;
 
     let userId: string | null;
@@ -75,6 +83,10 @@ export async function buildApp(
     lifecycleRoutes,
     shareKeyRoutes,
     categoryRoutes,
+    mediaRoutes,
+    instagramWebhookRoutes,
+    instagramLinkRoutes,
+    actionLoopRoutes,
   ]) {
     await app.register(routes, { prefix });
   }

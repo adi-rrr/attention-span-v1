@@ -139,7 +139,7 @@ export function ReminderPickerModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(26, 23, 20, 0.45)",
+    backgroundColor: "rgba(27, 42, 74, 0.45)",
     justifyContent: "center",
     padding: 24,
   },
@@ -147,24 +147,24 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#1C1410",
+    color: "#1B2A4A",
     marginBottom: 6,
   },
-  suggested: { fontSize: 14, color: "#6B5A50", marginBottom: 8 },
+  suggested: { fontSize: 14, color: "#4A5873", marginBottom: 8 },
   when: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#1C1410",
+    color: "#1B2A4A",
     marginBottom: 8,
   },
   change: {
-    backgroundColor: "#E6DFD5",
+    backgroundColor: "#EEF1F6",
     paddingVertical: 12,
     borderRadius: 18,
     alignItems: "center",
     marginTop: 4,
   },
-  changeText: { color: "#1C1410", fontWeight: "600" },
+  changeText: { color: "#1B2A4A", fontWeight: "600" },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
@@ -178,15 +178,15 @@ const styles = StyleSheet.create({
     minWidth: 96,
     alignItems: "center",
   },
-  ghost: { backgroundColor: "#E6DFD5" },
-  ghostText: { color: "#1C1410", fontWeight: "600" },
-  primary: { backgroundColor: "#1C1410" },
+  ghost: { backgroundColor: "#EEF1F6" },
+  ghostText: { color: "#1B2A4A", fontWeight: "600" },
+  primary: { backgroundColor: "#1B2A4A" },
   primaryText: { color: "#FFF", fontWeight: "600" },
   disabled: { opacity: 0.5 },
   dismiss: {
     marginTop: 12,
     textAlign: "center",
-    color: "#6B5A50",
+    color: "#4A5873",
     fontWeight: "600",
   },
 });

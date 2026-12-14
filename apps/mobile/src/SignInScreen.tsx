@@ -17,18 +17,18 @@ const COPY: Record<AuthMode, { title: string; sub: string; fine: string }> = {
   login: {
     title: "Log in",
     sub: "We'll email you a 6-digit code. No password to remember.",
-    fine: "New here? Switch to Sign up and use the email you were invited with.",
+    fine: "New here? Switch to Sign up. It takes one code, no password.",
   },
   signup: {
     title: "Sign up",
-    sub: "Use the email your invite went to. We'll send a 6-digit code to set up your account.",
-    fine: "Intent is invite-only for now. No invite yet? Ask the person who shared it with you.",
+    sub: "Enter your email. We'll send a 6-digit code to set up your account.",
+    fine: "Then share your saves from Instagram straight into Intent. Importing the saves you already have is coming soon.",
   },
 };
 
 /**
- * Email → 6-digit code, for both logging in and signing up. Both are
- * invite-only: an email nobody invited can't create an account.
+ * Email → 6-digit code, for both logging in and signing up. Anyone can
+ * create an account; a new email gets one on its first code.
  */
 export function SignInScreen({ initialMode = "login", onBack }: Props) {
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -237,8 +237,8 @@ const styles = StyleSheet.create({
   doodle: { marginTop: 24, flexDirection: "row", alignItems: "flex-end", gap: 10 },
   note: {
     fontFamily: handFont,
-    fontSize: 22,
-    lineHeight: 23,
+    fontSize: 15,
+    lineHeight: 19,
     color: colors.orangeDeep,
     paddingBottom: 18,
     transform: [{ rotate: "-4deg" }],
@@ -247,11 +247,11 @@ const styles = StyleSheet.create({
     marginTop: 18,
     fontSize: 44,
     lineHeight: 46,
-    fontWeight: "300",
+    fontWeight: "800",
     letterSpacing: -1.6,
     color: colors.ink,
   },
-  sub: { marginTop: 6, fontSize: 15, lineHeight: 21, fontWeight: "300", color: colors.inkSoft },
+  sub: { marginTop: 6, fontSize: 15, lineHeight: 21, fontWeight: "400", color: colors.inkSoft },
   label: {
     marginTop: 28,
     fontSize: 12,
@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1.5,
     borderBottomColor: colors.ink,
     fontSize: 22,
-    fontWeight: "300",
+    fontWeight: "800",
     color: colors.ink,
   },
   codeInput: { fontSize: 30, letterSpacing: 6 },

@@ -41,6 +41,21 @@ What we agreed on and what we deferred, from the planning conversation (Nov 2026
 - [ ] Place → Google Maps list / calendar event
 - [ ] Long video / article → short summary
 
+### Action loop (design in `docs/action-loop.md`)
+First batch: long content (podcasts, long videos, articles, books), recipes, workouts/routines/systems/traditions, places. Still to design:
+- [ ] **Watch:** films, movie scenes, watch-later videos (a short queue, "pick tonight's one")
+- [ ] **Buy:** things to buy (a cooling-off check, compare, bought or dropped)
+- [ ] **Tools:** software to use (a 10-minute "set it up and try one thing" task)
+- [ ] **Memes:** out of the action loop and gamification on purpose (share or let go)
+- [x] Long content as ~20-min sessions, recall at 1 day / 1 week / 1 month, text memories, throwbacks (Dec 2026, `014_action_loop.sql`)
+- [ ] Photo and voice-memo memories in the app (API is ready; needs `expo-image-picker` + `expo-audio` and a new dev build)
+- [ ] Share an audio/video file into Intent for a transcript (API is ready; needs a file picker, and an upload route that skips Vercel's 4.5 MB body limit, e.g. a signed Supabase Storage upload)
+- [ ] Apply `db/migrations/014_action_loop.sql` to the hosted database (and add 012–014 to `db:migrate` / `db-setup-prod`)
+- [ ] Recipes, workouts/routines, places loops (next in the build order)
+- [ ] AI memory agent: learns free time, proposes calendar slots, user confirms or changes
+- [ ] Social challenges for shared types (places, cooking, workouts)
+- [ ] Pick the third-party transcript tool for reels/videos and wire it into `apps/api/src/services/transcripts/provider.ts` (legal check first)
+
 ### Platforms
 - [ ] Pinterest
 - [ ] Re-enable Reddit, YouTube, Substack in the UI
@@ -67,3 +82,6 @@ What we agreed on and what we deferred, from the planning conversation (Nov 2026
 
 ## Open questions
 - **Instagram post content:** can we reliably get the caption (Meta oEmbed, tokenless since June 2026)? The category suggestion, sorting-time estimate, arrival detection and search all depend on it.
+
+### Paused features
+- [ ] Save by Instagram DM: built and deployed, hidden in the app. See `backlog-instagram-dm.md` for how to re-enable and what Meta needs first

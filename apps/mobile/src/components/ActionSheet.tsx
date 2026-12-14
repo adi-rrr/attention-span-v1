@@ -55,7 +55,7 @@ export function ActionSheet({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(26, 23, 20, 0.45)",
+    backgroundColor: "rgba(27, 42, 74, 0.45)",
     justifyContent: "flex-end",
   },
   sheet: {
@@ -67,17 +67,17 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 13,
-    color: "#6B5A50",
+    color: "#4A5873",
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   row: { paddingVertical: 14, paddingHorizontal: 12 },
-  label: { fontSize: 17, color: "#1C1410", fontWeight: "600" },
+  label: { fontSize: 17, color: "#1B2A4A", fontWeight: "600" },
   destructive: { color: "#B3261E" },
-  cancel: { marginTop: 4, backgroundColor: "#E6DFD5", borderRadius: 18 },
+  cancel: { marginTop: 4, backgroundColor: "#EEF1F6", borderRadius: 18 },
   cancelText: {
     fontSize: 17,
-    color: "#1C1410",
+    color: "#1B2A4A",
     fontWeight: "600",
     textAlign: "center",
   },

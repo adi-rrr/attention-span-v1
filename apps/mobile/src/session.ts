@@ -77,12 +77,12 @@ function friendly(message: string, step: "send" | "verify"): string {
   return message;
 }
 
-/** Emails a 6-digit code. Invite-only: unknown emails get no account. */
+/** Emails a 6-digit code. A new email gets an account on its first code. */
 export async function sendCode(email: string): Promise<void> {
   if (!supabase) return;
   const { error } = await supabase.auth.signInWithOtp({
     email: email.trim().toLowerCase(),
-    options: { shouldCreateUser: false },
+    options: { shouldCreateUser: true },
   });
   if (error) throw new Error(friendly(error.message, "send"));
 }

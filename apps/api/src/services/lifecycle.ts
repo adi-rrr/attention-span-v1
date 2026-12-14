@@ -325,7 +325,7 @@ export async function keepSave(userId: string, saveId: string, input: KeepInput)
 
 export const INBOX_FIELDS = `id, platform, status, source_url, title, short_title,
   category, category_source, event_at, place_name, place_country,
-  created_at, expires_at`;
+  media_kind, media_count, created_at, expires_at`;
 
 export async function inboxSummary(userId: string) {
   const settings = await getLifecycleSettings(userId);
@@ -380,7 +380,8 @@ export function safeTimezone(tz: string | undefined): string {
 
 /**
  * This month in the user's timezone: totals by outcome, plus one entry per
- * day that had activity (acted = done/planned/distilled, faded = expired).
+ * day that had activity (acted = done, faded = expired). Planning or keeping a
+ * takeaway isn't acting on it: a save only counts once it's marked done.
  */
 export async function mirror(userId: string, timezone?: string) {
   const tz = safeTimezone(timezone);
@@ -413,7 +414,7 @@ export async function mirror(userId: string, timezone?: string) {
     faded_n: number;
   }>(
     `SELECT to_char((created_at AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS day,
-            bool_or(kind IN ('done', 'planned', 'distilled')) AS acted,
+            bool_or(kind = 'done') AS acted,
             bool_or(kind = 'faded') AS faded,
             count(*) FILTER (WHERE kind = 'saved')::int AS saved,
             count(*) FILTER (WHERE kind = 'done')::int AS done,
@@ -460,7 +461,7 @@ export async function mirror(userId: string, timezone?: string) {
     month_start: month[0]!.month_start,
     today: month[0]!.today,
     saved: byKind.saved ?? 0,
-    acted: done + planned + distilled,
+    acted: done,
     done,
     planned,
     distilled,

@@ -9,10 +9,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.attentionspan.app"
+      "bundleIdentifier": "app.intent.saves"
     },
     "android": {
-      "package": "com.attentionspan.app",
+      "package": "app.intent.saves",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -41,6 +41,7 @@
       "./plugins/withBackgroundShareExtension",
       "./plugins/withSpacedPathFix",
       "./plugins/withSceneLifecycle",
+      "./plugins/withReleaseSigning",
       [
         "expo-notifications",
         {

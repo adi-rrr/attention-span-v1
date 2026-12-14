@@ -304,15 +304,17 @@ function AppScreens() {
         <View style={styles.header}>
           <View style={styles.headerRow}>
             <Text style={styles.pageTitle}>{TITLE[tab]}</Text>
-            {authEnabled ? (
-              <Pressable
-                style={styles.signOut}
-                onPress={() => void releaseShareKey().finally(() => void signOut())}
-                accessibilityRole="button"
-              >
-                <Text style={styles.signOutText}>Sign out</Text>
-              </Pressable>
-            ) : null}
+            <View style={styles.headerButtons}>
+              {authEnabled ? (
+                <Pressable
+                  style={styles.signOut}
+                  onPress={() => void releaseShareKey().finally(() => void signOut())}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.signOutText}>Sign out</Text>
+                </Pressable>
+              ) : null}
+            </View>
           </View>
           <Text style={styles.sub}>{SUBTITLE[tab]}</Text>
         </View>
@@ -345,9 +347,6 @@ function AppScreens() {
         ) : null}
         {tab === "mirror" && !outcome ? (
           <MirrorScreen
-            onOpenStat={(stat) =>
-              stat === "distilled" ? setTab("journal") : setOutcome({ kind: stat })
-            }
             onOpenDay={(kind, day) => setOutcome({ kind, day })}
             onSort={() => (inbox.length > 0 ? setDecideFrom(0) : setTab("inbox"))}
             onViewReminders={() => setTab("library")}
@@ -361,6 +360,7 @@ function AppScreens() {
         ok={toast?.ok}
         onHide={() => setToast(null)}
       />
+
 
       <ArrivalSheet
         arrival={arrival}
@@ -377,11 +377,10 @@ function AppScreens() {
           <Pressable
             key={t.id}
             onPress={() => setTab(t.id)}
-            style={styles.tab}
+            style={[styles.tab, tab === t.id && styles.tabOn]}
             accessibilityRole="tab"
             accessibilityState={{ selected: tab === t.id }}
           >
-            <View style={[styles.tabDot, tab === t.id && styles.tabDotOn]} />
             <Text
               style={[styles.tabLabel, tab === t.id && styles.tabLabelActive]}
               numberOfLines={1}
@@ -419,6 +418,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  headerButtons: { flexDirection: "row", gap: 8 },
   signOut: {
     minHeight: 40,
     paddingHorizontal: 14,
@@ -429,13 +429,13 @@ const styles = StyleSheet.create({
   },
   signOutText: { fontSize: 13, fontWeight: "600", color: colors.muted },
   pageTitle: {
-    fontSize: 44,
-    lineHeight: 46,
-    fontWeight: "300",
-    letterSpacing: -1.6,
+    fontSize: 34,
+    lineHeight: 40,
+    fontWeight: "800",
+    letterSpacing: -1,
     color: colors.ink,
   },
-  sub: { marginTop: 4, fontSize: 15, fontWeight: "300", color: colors.muted },
+  sub: { marginTop: 2, fontSize: 15, fontWeight: "400", color: colors.muted },
   body: { flex: 1, paddingHorizontal: 20, paddingTop: 12 },
   error: { color: colors.danger, marginBottom: 8 },
   tabBar: {
@@ -450,13 +450,14 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 44,
+    marginHorizontal: 2,
+    borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
   },
-  tabDot: { width: 6, height: 6, borderRadius: 3 },
-  tabDotOn: { backgroundColor: "#F08A3A" },
-  tabLabel: { fontSize: 13, fontWeight: "400", color: "#BDB0A4" },
-  tabLabelActive: { color: "#FDF0DE", fontWeight: "600" },
+  // The open tab is a yellow highlighter pill on the navy bar.
+  tabOn: { backgroundColor: colors.highlight },
+  tabLabel: { fontSize: 14, fontWeight: "500", color: "#FFFFFF" },
+  tabLabelActive: { color: colors.ink, fontWeight: "800" },
 });

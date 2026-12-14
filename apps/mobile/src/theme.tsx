@@ -19,36 +19,46 @@ import { GochiHand_400Regular } from "@expo-google-fonts/gochi-hand";
 import { BowlbyOne_400Regular } from "@expo-google-fonts/bowlby-one";
 
 /**
- * "Doodle" palette (Round 3 prototypes): warm cream paper, ink lines, and
- * orange only where something is melting. Key names are shared with the
- * earlier theme so every screen picks the new look up.
+ * "Paper & Navy" palette: white paper, navy ink and buttons, a yellow
+ * highlighter for the one word that matters, and orange only where something
+ * is urgent. Key names are shared with the earlier themes so every screen
+ * picks the new look up.
  */
 export const colors = {
-  bg: "#F2EDE6",
-  surface: "#FBF8F3",
-  stone: "#E6E1DA",
-  ink: "#1C1410",
-  inkSoft: "#3A2D25",
-  muted: "#6B5A50",
-  faint: "#8C7E72",
-  line: "#DCD3C8",
-  accent: "#1C1410",
-  accentText: "#B23F0C",
-  accentTint: "#FFE3CF",
-  chip: "#E6DFD5",
-  border: "#CFC6BB",
-  peach: "#FFD9B8",
-  lilac: "#E6E1DA",
+  bg: "#FFFFFF",
+  surface: "#F4F6FA",
+  stone: "#E3E8F0",
+  ink: "#1B2A4A",
+  inkSoft: "#2E3D5C",
+  muted: "#4A5873",
+  faint: "#6B7790",
+  line: "#E3E8F0",
+  accent: "#1B2A4A",
+  // Orange text on white: the darker shade passes contrast at small sizes.
+  accentText: "#C2410C",
+  accentTint: "#FFF1E8",
+  chip: "#EEF1F6",
+  border: "#C9D1DE",
+  peach: "#FFE1CC",
+  lilac: "#E3E8F0",
   orange: "#E2551A",
-  orangeDeep: "#B23F0C",
-  ember: "#FF7A33",
-  cone: "#E8B77A",
+  orangeDeep: "#C2410C",
+  ember: "#E2551A",
+  cone: "#F6E82C",
+  /** The yellow highlighter. */
+  highlight: "#F6E82C",
   danger: "#B3261E",
   dangerTint: "#FBE3DF",
 };
 
-/** Handwritten notes and annotations, like the doodle captions. */
-export const handFont = "GochiHand_400Regular";
+/**
+ * Small emphasised labels (section notes, eyebrows). Paper & Navy keeps these
+ * in the body face; the handwritten face is only for the welcome doodles.
+ */
+export const handFont = "InterTight_700Bold";
+
+/** Handwritten doodle captions on the welcome page. */
+export const scriptFont = "GochiHand_400Regular";
 
 /** Chunky poster face for the wordmark on the welcome page. */
 export const displayFont = "BowlbyOne_400Regular";

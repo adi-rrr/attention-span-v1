@@ -37,6 +37,7 @@ export function LibraryScreen({ onOpenSave }: Props) {
   const categories = useCategories();
   const [location, setLocation] = useState<Location>({ kind: "root" });
   const [counts, setCounts] = useState<Partial<Record<CategoryKey, number>>>({});
+  const [showEmpty, setShowEmpty] = useState(false);
   const [saves, setSaves] = useState<Save[]>([]);
   const [recent, setRecent] = useState<Save[]>([]);
   const [loading, setLoading] = useState(true);
@@ -176,6 +177,12 @@ export function LibraryScreen({ onOpenSave }: Props) {
 
   const heading = location.kind === "category" ? labelOf(categories, location.key) : "";
 
+  // Busiest categories first; empty ones fold into one "+N empty" tile.
+  const sorted = [...categories].sort((a, b) => (counts[b.key] ?? 0) - (counts[a.key] ?? 0));
+  const filled = sorted.filter((c) => (counts[c.key] ?? 0) > 0);
+  const emptyCount = sorted.length - filled.length;
+  const tiles = showEmpty ? sorted : filled;
+
   if (loading && recent.length === 0 && saves.length === 0) {
     return (
       <View style={styles.center}>
@@ -272,29 +279,44 @@ export function LibraryScreen({ onOpenSave }: Props) {
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <ScrollView contentContainerStyle={styles.scroll}>
-            {location.kind === "root"
-              ? categories.map((c) => {
+            {location.kind === "root" ? (
+              <View style={styles.tiles}>
+                {tiles.map((c, i) => {
                   const n = counts[c.key] ?? 0;
                   return (
                     <Pressable
                       key={c.key}
-                      style={styles.folderRow}
+                      style={[styles.tile, i === 0 && n > 0 && styles.tileTop]}
                       onPress={() => setLocation({ kind: "category", key: c.key })}
                       accessibilityRole="button"
                       accessibilityLabel={`${c.label}, ${n} saved`}
                     >
+                      <Text style={[styles.tileCount, n === 0 && styles.folderEmpty]}>{n}</Text>
                       <Text
-                        style={[styles.folderName, n === 0 && styles.folderEmpty]}
+                        style={[styles.tileLabel, n === 0 && styles.folderEmpty]}
                         numberOfLines={1}
                       >
                         {c.label}
                       </Text>
-                      <Text style={styles.folderCount}>{n || ""}</Text>
-                      <Text style={styles.folderMeta}>›</Text>
                     </Pressable>
                   );
-                })
-              : null}
+                })}
+                {emptyCount > 0 ? (
+                  <Pressable
+                    style={[styles.tile, styles.tileDashed]}
+                    onPress={() => setShowEmpty((v) => !v)}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.tileCount, styles.folderEmpty]}>
+                      {showEmpty ? "−" : `+${emptyCount}`}
+                    </Text>
+                    <Text style={[styles.tileLabel, styles.folderEmpty]}>
+                      {showEmpty ? "hide empty" : "empty"}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
 
             {location.kind === "root" ? (
               <>
@@ -451,7 +473,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1.5,
     borderBottomColor: colors.ink,
     fontSize: 18,
-    fontWeight: "300",
+    fontWeight: "400",
     color: colors.ink,
   },
   nav: {
@@ -475,12 +497,31 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 30,
     lineHeight: 34,
-    fontWeight: "300",
+    fontWeight: "800",
     letterSpacing: -0.9,
     color: colors.ink,
   },
   error: { color: colors.danger, marginBottom: 8 },
   scroll: { paddingBottom: 120 },
+  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tile: {
+    width: "31.5%",
+    minHeight: 72,
+    padding: 12,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    justifyContent: "center",
+  },
+  // The busiest category gets the highlighter.
+  tileTop: { backgroundColor: colors.highlight },
+  tileDashed: {
+    backgroundColor: "transparent",
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: colors.border,
+  },
+  tileCount: { fontSize: 22, fontWeight: "800", color: colors.ink },
+  tileLabel: { marginTop: 2, fontSize: 14, fontWeight: "600", color: colors.ink },
   folderRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -493,16 +534,16 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 20,
     lineHeight: 25,
-    fontWeight: "300",
+    fontWeight: "400",
     letterSpacing: -0.3,
     color: colors.ink,
   },
-  folderCount: { fontFamily: handFont, fontSize: 20, color: colors.orangeDeep },
+  folderCount: { fontFamily: handFont, fontSize: 16, color: colors.orangeDeep },
   folderMeta: { fontSize: 18, color: colors.faint },
   folderEmpty: { color: colors.faint },
   section: { fontSize: 12, fontWeight: "600", letterSpacing: 1, color: colors.muted },
   sectionGap: { marginTop: 26, marginBottom: 12 },
-  empty: { fontSize: 15, lineHeight: 22, fontWeight: "300", color: colors.inkSoft, marginTop: 8 },
+  empty: { fontSize: 15, lineHeight: 22, fontWeight: "400", color: colors.inkSoft, marginTop: 8 },
   result: {
     padding: 16,
     borderRadius: 22,
@@ -512,6 +553,6 @@ const styles = StyleSheet.create({
   },
   resultMeta: { fontSize: 12, fontWeight: "600", color: colors.muted },
   resultTitle: { marginTop: 2, fontSize: 16, lineHeight: 21, fontWeight: "700", color: colors.ink },
-  resultSnippet: { marginTop: 6, fontSize: 14, lineHeight: 20, fontWeight: "300", color: colors.inkSoft },
-  resultField: { fontFamily: handFont, fontSize: 16, color: colors.orangeDeep },
+  resultSnippet: { marginTop: 6, fontSize: 14, lineHeight: 20, fontWeight: "400", color: colors.inkSoft },
+  resultField: { fontFamily: handFont, fontSize: 14, color: colors.orangeDeep },
 });

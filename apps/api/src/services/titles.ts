@@ -89,6 +89,6 @@ export async function fillShortTitles(
   }
   await Promise.race([
     Promise.all(rows.map((r) => aiShortTitle(userId, r.id))),
-    new Promise((resolve) => setTimeout(resolve, opts.budgetMs ?? 6000)),
+    new Promise((resolve) => setTimeout(resolve, opts.budgetMs ?? 3000)),
   ]);
 }

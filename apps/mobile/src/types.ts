@@ -31,6 +31,10 @@ export type Save = {
   event_at?: string | null;
   place_name?: string | null;
   place_country?: string | null;
+  /** What the stored images are: one cover, a reel's cover, or carousel slides. */
+  media_kind?: "image" | "video" | "carousel" | "none" | null;
+  /** API paths of the stored images, cover first (inbox items only). */
+  media?: string[];
   plan_text?: string | null;
   plan_at?: string | null;
   takeaway?: string | null;
@@ -102,6 +106,7 @@ export type Mirror = {
   month_start: string;
   today: string;
   saved: number;
+  /** Saves marked done this month. Planned or distilled saves don't count until done. */
   acted: number;
   done: number;
   planned: number;

@@ -8,6 +8,7 @@ import { cancelReminder } from "../services/reminders.js";
 import { getLifecycleSettings, logSaveEvent } from "../services/lifecycle.js";
 import { aiShortTitle, quickShortTitle } from "../services/titles.js";
 import { categorizeSave } from "../services/categories.js";
+import { storeSaveMedia } from "../services/media.js";
 import { readScreenshot } from "../services/screenshots.js";
 
 const SAVE_LIST_FIELDS = `id, platform, status, source_url, title, short_title, user_note,
@@ -294,6 +295,10 @@ export const savesRoutes: FastifyPluginAsync = async (app) => {
     if (title) void aiShortTitle(userId, id);
     // AI category, event date and place; this also sets the category's expiry.
     void categorizeSave(userId, id);
+    // The post's cover or carousel slides for the sorting card.
+    if (body.platform === "instagram" && body.source_url) {
+      void storeSaveMedia(id, body.source_url);
+    }
 
     return reply.code(201).send(rows[0]);
   });
@@ -372,6 +377,7 @@ export const savesRoutes: FastifyPluginAsync = async (app) => {
       `SELECT s.id, s.platform, s.status, s.source_url, s.title, s.short_title, s.user_note,
               s.folder_id, s.folder_path, s.content_kind, s.offline_policy,
               s.expires_at, s.plan_text, s.plan_at, s.takeaway,
+              s.category, s.category_source,
               s.created_at, s.updated_at,
               CASE WHEN r.id IS NULL THEN NULL ELSE json_build_object(
                 'id', r.id,

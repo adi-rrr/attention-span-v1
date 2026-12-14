@@ -12,6 +12,7 @@ import { confirmDestructive } from "./confirm";
 import { fetchJournal, letGo } from "./lifecycle";
 import { displayTitle } from "./text";
 import { Ember } from "./doodles";
+import { JournalLoop } from "./components/JournalLoop";
 import { Text, colors, handFont } from "./theme";
 import type { Save } from "./types";
 
@@ -21,10 +22,12 @@ export function JournalScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [viewing, setViewing] = useState<Save | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setRefreshKey((k) => k + 1);
     try {
       setItems((await fetchJournal()).items);
     } catch (e) {
@@ -59,6 +62,7 @@ export function JournalScreen() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
     >
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      <JournalLoop refreshKey={refreshKey} />
       {loading && items.length === 0 ? (
         <ActivityIndicator color={colors.accent} style={{ marginTop: 24 }} />
       ) : null}
@@ -115,18 +119,18 @@ const styles = StyleSheet.create({
   scroll: { paddingTop: 8, paddingBottom: 120 },
   error: { color: colors.danger, marginBottom: 8 },
   empty: { marginTop: 8, paddingTop: 16, borderTopWidth: 1.5, borderTopColor: colors.ink },
-  emptyTitle: { fontSize: 26, fontWeight: "300", letterSpacing: -0.6, color: colors.ink },
-  emptyText: { marginTop: 6, fontSize: 15, lineHeight: 22, fontWeight: "300", color: colors.inkSoft },
+  emptyTitle: { fontSize: 26, fontWeight: "800", letterSpacing: -0.6, color: colors.ink },
+  emptyText: { marginTop: 6, fontSize: 15, lineHeight: 22, fontWeight: "400", color: colors.inkSoft },
   card: {
     paddingVertical: 16,
     borderTopWidth: 1.5,
     borderTopColor: colors.ink,
   },
-  when: { fontFamily: handFont, fontSize: 18, color: colors.orangeDeep, marginBottom: 4 },
+  when: { fontFamily: handFont, fontSize: 13, color: colors.orangeDeep, marginBottom: 4 },
   takeaway: {
     fontSize: 22,
     lineHeight: 27,
-    fontWeight: "300",
+    fontWeight: "800",
     letterSpacing: -0.4,
     color: colors.ink,
   },

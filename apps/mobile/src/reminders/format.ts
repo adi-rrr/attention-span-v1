@@ -8,13 +8,16 @@ export type Reminder = {
   timezone?: string;
 };
 
+/** "Tue, 5 Nov, 9:00 am", with the year added when it isn't this year. */
 export function formatReminderTime(iso: string | Date): string {
   const d = typeof iso === "string" ? new Date(iso) : iso;
   if (Number.isNaN(d.getTime())) return "";
+  const otherYear = d.getFullYear() !== new Date().getFullYear();
   return d.toLocaleString(undefined, {
     weekday: "short",
     month: "short",
     day: "numeric",
+    ...(otherYear ? { year: "numeric" as const } : {}),
     hour: "numeric",
     minute: "2-digit",
   });

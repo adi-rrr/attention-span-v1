@@ -15,6 +15,7 @@ import {
 } from "../services/lifecycle.js";
 import { fillShortTitles } from "../services/titles.js";
 import { fillCategories } from "../services/categories.js";
+import { fillMedia, withMedia } from "../services/media.js";
 import { sortSecondsByCategory, withSortSeconds } from "../services/estimates.js";
 
 const draftBody = z.object({
@@ -41,9 +42,9 @@ export const lifecycleRoutes: FastifyPluginAsync = async (app) => {
   app.get("/inbox", async (req) => {
     const userId = requireUserId(req);
     await sweepExpiredSaves(userId, { force: true });
-    await Promise.all([fillShortTitles(userId), fillCategories(userId)]);
+    await Promise.all([fillShortTitles(userId), fillCategories(userId), fillMedia(userId)]);
     const [{ rows }, seconds] = await Promise.all([
-      query<{ category: string | null }>(
+      query<{ id: string; category: string | null; media_count: number }>(
         `SELECT ${INBOX_FIELDS}
          FROM saves
          WHERE user_id = $1 AND status = 'inbox' AND deleted_at IS NULL
@@ -54,7 +55,7 @@ export const lifecycleRoutes: FastifyPluginAsync = async (app) => {
       sortSecondsByCategory(userId),
     ]);
     return {
-      items: withSortSeconds(rows, seconds),
+      items: withMedia(withSortSeconds(rows, seconds)),
       summary: await inboxSummary(userId),
     };
   });
