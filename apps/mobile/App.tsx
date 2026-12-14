@@ -77,6 +77,9 @@ export default function App() {
   );
 }
 
+/** Quiet inbox reloads while post images are still being fetched. */
+const IMAGE_RELOADS = 2;
+
 /** How long the Intent logo stays up when the app starts. */
 const INTRO_MS = 1500;
 
@@ -132,6 +135,40 @@ function AppScreens() {
     };
   }, []);
 
+  // Post images are fetched on the server after the inbox loads (a few
+  // seconds each). While some are still on their way, reload the inbox
+  // quietly a couple of times so the pictures appear without a pull.
+  const imageRetry = useRef<{ timer: ReturnType<typeof setTimeout> | null; left: number }>({
+    timer: null,
+    left: 0,
+  });
+
+  const reloadForImages = useCallback((items: Save[]) => {
+    const r = imageRetry.current;
+    if (r.timer) clearTimeout(r.timer);
+    r.timer = null;
+    if (r.left <= 0 || !items.some((s) => s.media_pending)) return;
+    const delay = r.left === IMAGE_RELOADS ? 4000 : 8000;
+    r.left -= 1;
+    r.timer = setTimeout(() => {
+      r.timer = null;
+      void fetchInbox()
+        .then((res) => {
+          setInbox(res.items);
+          setSummary(res.summary);
+          reloadForImages(res.items);
+        })
+        .catch(() => {});
+    }, delay);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (imageRetry.current.timer) clearTimeout(imageRetry.current.timer);
+    },
+    [],
+  );
+
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -139,6 +176,8 @@ function AppScreens() {
       const res = await fetchInbox();
       setInbox(res.items);
       setSummary(res.summary);
+      imageRetry.current.left = IMAGE_RELOADS;
+      reloadForImages(res.items);
       // Home: new users start on their saves; once they've decided anything,
       // they land on Mirror to see where they stand. Chosen once per launch.
       if (!homeChosen.current) {
@@ -151,7 +190,7 @@ function AppScreens() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [reloadForImages]);
 
   useEffect(() => {
     // Signed in: the background share receiver gets its own device key.

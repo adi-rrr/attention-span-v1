@@ -35,6 +35,8 @@ export type Save = {
   media_kind?: "image" | "video" | "carousel" | "none" | null;
   /** API paths of the stored images, cover first (inbox items only). */
   media?: string[];
+  /** Inbox only: the server is still fetching this post's images. */
+  media_pending?: boolean;
   plan_text?: string | null;
   plan_at?: string | null;
   takeaway?: string | null;

@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { query } from "../db.js";
+import { canonicalInstagram, resolveInstagramShareLink } from "./instagramLinks.js";
 
 /**
  * Post images for the sorting card. When an Instagram post is saved we read
@@ -119,6 +120,17 @@ export async function download(url: string): Promise<{ mime: string; data: Buffe
 /** Fetch and keep one save's images. Never throws; marks the save checked either way. */
 export async function storeSaveMedia(saveId: string, sourceUrl: string): Promise<void> {
   try {
+    // A short share link names no post; follow it first and keep the real link.
+    if (!shortcodeOf(sourceUrl)) {
+      const resolved = canonicalInstagram(await resolveInstagramShareLink(sourceUrl)).url;
+      if (resolved !== sourceUrl && shortcodeOf(resolved)) {
+        sourceUrl = resolved;
+        await query(`UPDATE saves SET source_url = $2, updated_at = now() WHERE id = $1`, [
+          saveId,
+          resolved,
+        ]).catch((e) => console.error("[media] couldn't keep the resolved link", saveId, e));
+      }
+    }
     const found = await findInstagramMedia(sourceUrl);
     const files = await Promise.all(found.items.map((i) => download(i.url)));
     let stored = 0;
@@ -135,14 +147,23 @@ export async function storeSaveMedia(saveId: string, sourceUrl: string): Promise
     }
     const kind: MediaKind = stored === 0 ? "none" : found.kind === "carousel" && stored === 1 ? "image" : found.kind;
     await query(
-      `UPDATE saves SET media_kind = $2, media_count = $3, media_checked_at = now() WHERE id = $1`,
+      `UPDATE saves SET media_kind = $2, media_count = $3, media_checked_at = now(),
+         media_attempts = media_attempts + CASE WHEN $3 = 0 THEN 1 ELSE 0 END
+       WHERE id = $1`,
       [saveId, kind, stored],
     );
   } catch (err) {
     console.error("[media] failed", saveId, err);
-    await query(`UPDATE saves SET media_checked_at = now() WHERE id = $1`, [saveId]).catch(() => {});
+    await query(
+      `UPDATE saves SET media_kind = 'none', media_checked_at = now(),
+         media_attempts = media_attempts + 1 WHERE id = $1`,
+      [saveId],
+    ).catch(() => {});
   }
 }
+
+/** Lookups that find nothing before a post is left without images. */
+const MAX_MEDIA_ATTEMPTS = 3;
 
 /**
  * Give inbox saves that were never looked at their images, a few at a time
@@ -156,8 +177,12 @@ export async function fillMedia(
     `SELECT id, source_url FROM saves
      WHERE user_id = $1 AND deleted_at IS NULL AND status = 'inbox'
        AND platform = 'instagram' AND source_url IS NOT NULL
-       AND media_checked_at IS NULL
-     ORDER BY expires_at ASC NULLS LAST
+       AND (media_checked_at IS NULL
+            -- Nothing found last time: try again after 1 minute, then 10, then stop.
+            OR (media_kind = 'none' AND media_attempts < ${MAX_MEDIA_ATTEMPTS}
+                AND media_checked_at < now() - CASE WHEN media_attempts <= 1
+                  THEN interval '1 minute' ELSE interval '10 minutes' END))
+     ORDER BY media_checked_at ASC NULLS FIRST, expires_at ASC NULLS LAST
      LIMIT $2`,
     [userId, opts.limit ?? 4],
   );

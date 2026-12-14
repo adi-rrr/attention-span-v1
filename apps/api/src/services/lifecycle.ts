@@ -325,7 +325,10 @@ export async function keepSave(userId: string, saveId: string, input: KeepInput)
 
 export const INBOX_FIELDS = `id, platform, status, source_url, title, short_title,
   category, category_source, event_at, place_name, place_country,
-  media_kind, media_count, created_at, expires_at`;
+  media_kind, media_count, created_at, expires_at,
+  -- Images still being fetched (never looked up yet): the app reloads soon.
+  (media_checked_at IS NULL AND platform = 'instagram' AND source_url IS NOT NULL)
+    AS media_pending`;
 
 export async function inboxSummary(userId: string) {
   const settings = await getLifecycleSettings(userId);

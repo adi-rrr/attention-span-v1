@@ -46,6 +46,8 @@ const run = spawnSync(
     "-f",
     "db/migrations/014_action_loop.sql",
     "-f",
+    "db/migrations/015_media_retries.sql",
+    "-f",
     "db/seed_dev.sql",
   ],
   { stdio: "inherit", env: { ...process.env, PGSSLMODE: "require" } },
