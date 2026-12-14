@@ -2,16 +2,19 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
+import { API_URL } from "./api";
 import { AddLink } from "./components/AddLink";
 import { PostViewer, canViewPost } from "./components/PostViewer";
 import { StageGuide } from "./components/StageGuide";
-import { Ember, LifeDots, MeltWord, daysLeftOf } from "./doodles";
+import { labelOf, useCategories } from "./categories";
+import { Ember, MeltWord, daysLeftOf } from "./doodles";
 import { platformLabel } from "./lifecycle";
 import { displayTitle } from "./text";
 import { Text, colors, handFont } from "./theme";
@@ -48,7 +51,11 @@ function todayLabel() {
   });
 }
 
+/** Warm thumbnails for things you go to or make; cool for everything else. */
+const WARM = new Set(["place", "recipe", "event", "buy"]);
+
 export function InboxScreen({ items, summary, loading, onRefresh, onDecide }: Props) {
+  const categories = useCategories();
   const [viewing, setViewing] = useState<Save | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const lifespan = summary?.lifespan_days ?? 7;
@@ -80,39 +87,53 @@ export function InboxScreen({ items, summary, loading, onRefresh, onDecide }: Pr
   const week = fading.filter((r) => r.days > 1);
 
   function renderRow({ save, index, days }: (typeof rows)[number]) {
-    const urgent = days <= 1;
+    const urgent = days <= 1 && Boolean(save.expires_at);
+    const category = labelOf(categories, save.category ?? "other");
     return (
       <Pressable
         key={save.id}
-        style={styles.row}
+        style={[styles.card, urgent && styles.cardHot]}
         onPress={() => onDecide(index)}
         accessibilityHint="Opens the decision for this save"
       >
-        <View style={styles.stage}>
-          <MeltWord daysLeft={days} />
+        {/* The post's cover; until it's fetched, a tinted tile with the category's letter. */}
+        <View
+          style={[styles.thumb, WARM.has(save.category ?? "") && styles.thumbWarm]}
+          accessibilityElementsHidden
+        >
+          {save.media?.[0] ? (
+            <Image
+              source={{ uri: `${API_URL}${save.media[0]}` }}
+              style={StyleSheet.absoluteFill}
+              resizeMode="cover"
+            />
+          ) : (
+            <Text style={styles.thumbText}>{category.slice(0, 1)}</Text>
+          )}
         </View>
         <View style={styles.rowBody}>
-          <Text style={styles.title} numberOfLines={1}>
+          <Text style={styles.title} numberOfLines={2}>
             {displayTitle(save)}
           </Text>
-          <Text style={styles.meta}>{platformLabel(save.platform)}</Text>
-          <View style={styles.dotsRow}>
-            <LifeDots daysLeft={days} />
-          </View>
-        </View>
-        <View style={styles.rowEnd}>
-          <Text style={[styles.left, urgent && styles.leftUrgent]}>
-            {timeLeft(save.expires_at)}
+          <Text style={styles.meta} numberOfLines={1}>
+            {platformLabel(save.platform)} · {category}
           </Text>
           {canViewPost(save) ? (
             <Pressable
               hitSlop={8}
               onPress={() => setViewing(save)}
               accessibilityLabel="View the post"
+              style={styles.viewLink}
             >
-              <Text style={styles.open}>View</Text>
+              <Text style={styles.open}>View post</Text>
             </Pressable>
           ) : null}
+        </View>
+        <View style={styles.rowEnd}>
+          {save.expires_at ? <MeltWord daysLeft={days} size={14} /> : null}
+          <Text style={[styles.left, urgent && styles.leftUrgent]}>
+            {timeLeft(save.expires_at)}
+          </Text>
         </View>
       </Pressable>
     );
@@ -124,28 +145,21 @@ export function InboxScreen({ items, summary, loading, onRefresh, onDecide }: Pr
       contentContainerStyle={styles.scroll}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
     >
-      <View style={styles.hero}>
-        <Text style={styles.bigNum}>{items.length}</Text>
-        <View style={styles.heroText}>
-          <View style={styles.heroLabelRow}>
-            <Text style={styles.heroLabel}>
-              {items.length === 1 ? "SAVE MELTING" : "SAVES MELTING"}
-            </Text>
-            <Pressable
-              style={styles.help}
-              onPress={() => setGuideOpen(true)}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="What fresh, dripping and last day mean"
-            >
-              <Text style={styles.helpText}>?</Text>
-            </Pressable>
-          </View>
-          <Text style={styles.heroDate}>{todayLabel()}</Text>
-        </View>
-        <View style={styles.heroEmber}>
-          <Ember pose="peek" size={64} />
-        </View>
+      <Text style={styles.heroDate}>{todayLabel()}</Text>
+      <View style={styles.heroRow}>
+        <Text style={styles.heroTitle}>
+          {items.length} {items.length === 1 ? "save is" : "saves are"}{" "}
+          <Text style={styles.marker}>melting</Text>
+        </Text>
+        <Pressable
+          style={styles.help}
+          onPress={() => setGuideOpen(true)}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="What fresh, dripping and last day mean"
+        >
+          <Text style={styles.helpText}>?</Text>
+        </Pressable>
       </View>
 
       {/* Web only: paste a link, since a computer has no share sheet. */}
@@ -169,11 +183,14 @@ export function InboxScreen({ items, summary, loading, onRefresh, onDecide }: Pr
           </View>
         </Pressable>
       ) : items.length > 0 ? (
-        <Pressable style={styles.sortLink} onPress={() => onDecide(0)}>
+        <Pressable
+          style={styles.sortLink}
+          onPress={() => onDecide(0)}
+          accessibilityRole="button"
+        >
           <Text style={styles.sortLinkText}>
-            Sort now · about {summary?.sort_minutes || 1} min
+            Sort my saves · {summary?.sort_minutes || 1} min
           </Text>
-          <Text style={styles.sortLinkArrow}>→</Text>
         </Pressable>
       ) : null}
 
@@ -186,8 +203,11 @@ export function InboxScreen({ items, summary, loading, onRefresh, onDecide }: Pr
           <Ember pose="peek" size={90} />
           <Text style={styles.emptyTitle}>Nothing melting.</Text>
           <Text style={styles.emptyText}>
-            Share a post from Instagram. You get {lifespan} days
-            to plan it, learn from it, or let it go.
+            Share your saves here: in Instagram, tap Share on a post and pick
+            Intent. You get {lifespan} days to plan it, learn from it, or let it go.
+          </Text>
+          <Text style={styles.emptyText}>
+            Importing the saves you already have is coming soon.
           </Text>
         </View>
       ) : null}
@@ -229,31 +249,27 @@ export function InboxScreen({ items, summary, loading, onRefresh, onDecide }: Pr
 
 const styles = StyleSheet.create({
   scroll: { paddingTop: 10, paddingBottom: 120 },
-  hero: { flexDirection: "row", alignItems: "flex-end", gap: 14 },
-  bigNum: {
-    fontSize: 104,
-    lineHeight: 96,
-    fontWeight: "700",
-    letterSpacing: -6,
+  heroDate: { fontSize: 15, color: colors.muted },
+  heroRow: { marginTop: 4, flexDirection: "row", alignItems: "center", gap: 10 },
+  heroTitle: {
+    flexShrink: 1,
+    fontSize: 32,
+    lineHeight: 38,
+    fontWeight: "800",
+    letterSpacing: -1,
     color: colors.ink,
   },
-  heroText: { paddingBottom: 8, flexShrink: 1 },
-  heroLabelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  heroLabel: { fontSize: 19, fontWeight: "700", letterSpacing: 0.4, color: colors.ink },
+  marker: { fontWeight: "800", backgroundColor: colors.highlight },
   help: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     borderWidth: 1.5,
     borderColor: colors.ink,
     alignItems: "center",
     justifyContent: "center",
   },
   helpText: { fontSize: 13, fontWeight: "800", color: colors.ink, lineHeight: 15 },
-  heroDate: { fontSize: 16, fontWeight: "300", color: colors.muted },
-  heroEmber: { marginLeft: "auto", paddingBottom: 4 },
-  // Wide enough for the "last day" badge on one line.
-  stage: { width: 100 },
   banner: {
     marginTop: 18,
     flexDirection: "row",
@@ -269,9 +285,9 @@ const styles = StyleSheet.create({
   bannerText: { flex: 1, minWidth: 0 },
   bannerTitleGap: { marginTop: 6 },
   bannerTitle: {
-    fontSize: 21,
-    lineHeight: 24,
-    fontWeight: "300",
+    fontSize: 18,
+    lineHeight: 23,
+    fontWeight: "700",
     letterSpacing: -0.4,
     color: colors.ink,
   },
@@ -282,20 +298,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
     justifyContent: "center",
   },
-  bannerBtnText: { fontSize: 14, fontWeight: "600", color: "#FDF0DE" },
+  bannerBtnText: { fontSize: 14, fontWeight: "600", color: "#FFFFFF" },
   sortLink: {
-    marginTop: 18,
+    marginTop: 16,
     minHeight: 54,
-    paddingHorizontal: 20,
     borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: colors.ink,
-    flexDirection: "row",
+    backgroundColor: colors.ink,
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
   },
-  sortLinkText: { fontSize: 16, fontWeight: "600", color: colors.ink },
-  sortLinkArrow: { fontSize: 18, color: colors.ink },
+  sortLinkText: { fontSize: 17, fontWeight: "700", color: "#FFFFFF" },
   section: {
     marginTop: 18,
     flexDirection: "row",
@@ -303,20 +315,33 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
   },
   sectionLabel: { fontSize: 12, fontWeight: "700", letterSpacing: 1, color: colors.muted },
-  sectionNote: { fontSize: 17, fontFamily: handFont, color: colors.muted },
+  sectionNote: { fontSize: 13, fontFamily: handFont, color: colors.muted },
   sectionHot: { color: colors.orangeDeep },
-  row: {
+  card: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
   },
+  cardHot: { backgroundColor: colors.accentTint, borderWidth: 1.5, borderColor: colors.orange },
+  thumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: colors.stone,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  thumbWarm: { backgroundColor: colors.peach },
+  thumbText: { fontSize: 20, fontWeight: "800", color: colors.ink, opacity: 0.55 },
   rowBody: { flex: 1, minWidth: 0 },
-  title: { fontSize: 15, fontWeight: "500", color: colors.ink },
-  meta: { marginTop: 2, fontSize: 12, color: colors.muted },
-  dotsRow: { marginTop: 6 },
+  title: { fontSize: 16, lineHeight: 20, fontWeight: "700", color: colors.ink },
+  meta: { marginTop: 3, fontSize: 13, color: colors.muted },
+  viewLink: { marginTop: 4, alignSelf: "flex-start" },
   rowEnd: { alignItems: "flex-end", gap: 6 },
   left: { fontSize: 13, fontWeight: "500", color: colors.muted },
   leftUrgent: { fontWeight: "700", color: colors.orangeDeep },
@@ -325,7 +350,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     marginTop: 12,
     fontSize: 30,
-    fontWeight: "300",
+    fontWeight: "800",
     letterSpacing: -0.8,
     color: colors.ink,
   },
@@ -333,7 +358,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontSize: 15,
     lineHeight: 22,
-    fontWeight: "300",
+    fontWeight: "400",
     textAlign: "center",
     color: colors.inkSoft,
   },

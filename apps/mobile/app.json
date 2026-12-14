@@ -3,16 +3,17 @@
     "name": "Intent",
     "slug": "attention-span",
     "scheme": "attentionspan",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.attentionspan.app"
+      "bundleIdentifier": "app.intent.saves"
     },
     "android": {
-      "package": "com.attentionspan.app",
+      "package": "app.intent.saves",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -31,14 +32,17 @@
           "iosActivationRules": {
             "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
             "NSExtensionActivationSupportsWebPageWithMaxCount": 1,
-            "NSExtensionActivationSupportsText": true,
-            "NSExtensionActivationSupportsImageWithMaxCount": 1
+            "NSExtensionActivationSupportsText": true
           },
           "androidIntentFilters": [
             "image/*"
           ]
         }
       ],
+      "./plugins/withBackgroundShareExtension",
+      "./plugins/withSpacedPathFix",
+      "./plugins/withSceneLifecycle",
+      "./plugins/withReleaseSigning",
       [
         "expo-notifications",
         {

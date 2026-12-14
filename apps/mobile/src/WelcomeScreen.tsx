@@ -1,62 +1,64 @@
 import { useState } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
-import Svg, {
-  Circle,
-  Defs,
-  G,
-  Path,
-  Rect,
-  Text as SvgText,
-  Use,
-} from "react-native-svg";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import Svg, { G, Path, Rect, Text as SvgText } from "react-native-svg";
 import { Ember } from "./doodles";
-import { Text, colors, displayFont, handFont } from "./theme";
+import { Text, colors, displayFont, scriptFont } from "./theme";
 
 type Props = {
   /** "Start doing": go to log in / sign up. */
   onStart: () => void;
 };
 
-/** First screen for anyone signed out (Round 3 · Welcome). */
+/**
+ * First screen for anyone signed out (Paper & Navy · Welcome B): the whole
+ * idea in three doodled steps. Save in one tap, it melts over 7 days, then
+ * use it or it's crumpled into Let go.
+ */
 export function WelcomeScreen({ onStart }: Props) {
   const [howOpen, setHowOpen] = useState(false);
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.wordmark} accessibilityRole="header">
-          INTENT
-        </Text>
-        <Text style={styles.tagline}>less scrolling. more doing.</Text>
-      </View>
-
-      <View style={styles.stage}>
-        <Text style={styles.headline}>
-          TURN WHAT{"\n"}YOU SCROLL{"\n"}INTO THINGS{"\n"}YOU ACTUALLY{"\n"}DO.
-        </Text>
-        <View style={styles.art}>
-          <WelcomeDoodle />
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Text style={styles.wordmark} accessibilityRole="header">
+            INTENT<Text style={styles.wordmarkDot}>.</Text>
+          </Text>
+          <Text style={styles.tagline}>less scrolling. more doing.</Text>
         </View>
-      </View>
 
-      <View style={styles.bottom}>
-        <Text style={styles.blurb}>
-          Save anything from Instagram, YouTube or Reddit. You get{" "}
-          <Text style={styles.blurbBold}>7 days</Text> to plan it, learn from it, or
-          let it go. No more graveyard of saves.
-        </Text>
-        <View style={styles.buttons}>
-          <Pressable
-            style={styles.ghostBtn}
-            onPress={() => setHowOpen(true)}
-            accessibilityRole="button"
-          >
-            <Text style={styles.ghostText}>How it works</Text>
-          </Pressable>
-          <Pressable style={styles.solidBtn} onPress={onStart} accessibilityRole="button">
-            <Text style={styles.solidText}>Start doing</Text>
-          </Pressable>
-        </View>
+        <Panel
+          n={1}
+          title="Save in one tap"
+          body="Share any Instagram post. It lands here, not in a pile."
+          art={<SaveArt />}
+        />
+        <Panel
+          n={2}
+          title="It melts in 7 days"
+          body="Day by day it melts. Untouched by day 7? It's crumpled into Let go."
+          art={<MeltArt />}
+        />
+        <Panel
+          n={3}
+          title="Use it, or let it go"
+          body="Do it, plan it or keep the lesson. The rest goes to Let go."
+          art={<KeepArt />}
+          tinted
+        />
+      </ScrollView>
+
+      <View style={styles.buttons}>
+        <Pressable
+          style={styles.ghostBtn}
+          onPress={() => setHowOpen(true)}
+          accessibilityRole="button"
+        >
+          <Text style={styles.ghostText}>How it works</Text>
+        </Pressable>
+        <Pressable style={styles.solidBtn} onPress={onStart} accessibilityRole="button">
+          <Text style={styles.solidText}>Start doing</Text>
+        </Pressable>
       </View>
 
       <HowItWorks
@@ -71,6 +73,34 @@ export function WelcomeScreen({ onStart }: Props) {
   );
 }
 
+/** One numbered step: words on the left, its doodle on the right. */
+function Panel({
+  n,
+  title,
+  body,
+  art,
+  tinted = false,
+}: {
+  n: number;
+  title: string;
+  body: string;
+  art: React.ReactNode;
+  tinted?: boolean;
+}) {
+  return (
+    <View style={[styles.panel, tinted && styles.panelTinted]}>
+      <View style={styles.panelText}>
+        <Text style={styles.panelNum}>{n}</Text>
+        <Text style={styles.panelTitle}>{title}</Text>
+        <Text style={styles.panelBody}>{body}</Text>
+      </View>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {art}
+      </View>
+    </View>
+  );
+}
+
 const STEPS = [
   {
     title: "Save without leaving the scroll",
@@ -78,7 +108,7 @@ const STEPS = [
   },
   {
     title: "Every save gets 7 days",
-    body: "It goes from fresh, to dripping, to its last day. Untouched saves are gone for good when time's up.",
+    body: "It goes from fresh, to dripping, to its last day. Untouched saves go to Let go when time's up.",
   },
   {
     title: "Decide what it's worth",
@@ -120,114 +150,103 @@ function HowItWorks({
   );
 }
 
-/**
- * The good bits fly out of a phone into a jar labelled 7 days, while Ember
- * stands by catching only the ones you'll use. Coordinates match the
- * 390×430 artboard in the Round 3 design.
- */
-function WelcomeDoodle() {
-  const ink = colors.ink;
-  const paper = colors.bg;
+const INK = colors.ink;
+const LINE = {
+  fill: "none",
+  stroke: INK,
+  strokeWidth: 2.4,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+};
+
+/** A phone flings a post into the Intent tray. */
+function SaveArt() {
   return (
-    <Svg
-      width="100%"
-      height="100%"
-      viewBox="0 0 390 430"
-      preserveAspectRatio="xMidYMax meet"
-      accessibilityLabel="Doodle: the good bits fly out of a phone into a jar labelled 7 days, while Ember the flame catches only the ones you will use"
-    >
-      <Defs>
-        <G id="ember-mini">
-          <Path
-            d="M0 -14 C 6 -6, 11 -2, 10 5 C 9 11, 5 14, 0 14 C -5 14, -9 11, -10 5 C -11 -1, -6 -4, -3 -8 C -2 -4, -1 -2, 1 -1 C -1 -6, -2 -10, 0 -14 Z"
-            fill={colors.ember}
-            stroke={ink}
-            strokeWidth={2.4}
-            strokeLinejoin="round"
-          />
-          <Circle cx={-3.5} cy={5} r={1.6} fill={ink} />
-          <Circle cx={3.5} cy={5} r={1.6} fill={ink} />
+    <Svg width={132} height={110} viewBox="0 0 132 110">
+      <G {...LINE} strokeWidth={2.6}>
+        <G transform="rotate(-8 30 52)">
+          <Rect x={8} y={10} width={44} height={84} rx={10} fill={colors.bg} />
+          <Rect x={14} y={20} width={32} height={36} rx={4} fill={colors.peach} strokeWidth={2} />
+          <Path d="M14 66 L40 66 M14 74 L32 74" strokeWidth={2} />
         </G>
-      </Defs>
-
-      <Circle cx={306} cy={150} r={98} fill={colors.ember} />
-
-      <G
-        fill="none"
-        stroke={ink}
-        strokeWidth={3}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <G transform="rotate(8 300 170)">
-          <Rect x={240} y={40} width={120} height={240} rx={22} fill={paper} />
-          <Rect x={250} y={58} width={100} height={204} rx={12} />
-          <Rect x={258} y={68} width={84} height={56} rx={6} />
-          <Path d="M262 116 L282 94 L296 108 L306 98 L338 120" strokeWidth={2.4} />
-          <Circle cx={326} cy={82} r={5} strokeWidth={2.4} />
-          <Path d="M258 136 L330 136 M258 147 L308 147" strokeWidth={2.4} />
-          <Rect x={258} y={160} width={84} height={56} rx={6} />
-          <Path d="M262 208 C 280 186, 300 200, 338 176" strokeWidth={2.4} />
-          <Path d="M266 236 c-3-4-9-1-6 4 l6 6 l6-6 c3-5-3-8-6-4z" strokeWidth={2.2} />
-          <Path d="M318 232 L338 226 L330 246 L326 236 Z" strokeWidth={2.2} />
-        </G>
-
-        <Path d="M250 95 C 226 34, 176 52, 156 142" strokeDasharray="2 9" strokeWidth={2.6} />
-
-        <G transform="translate(28 127) scale(0.62)">
-          <Path
-            d="M100 20 C 124 52, 150 76, 148 116 C 146 156, 124 176, 100 176 C 76 176, 54 156, 52 116 C 50 88, 68 72, 80 54 C 82 74, 90 84, 98 86 C 92 62, 90 42, 100 20 Z"
-            fill={paper}
-            strokeWidth={4.8}
-          />
-          <Circle cx={88} cy={126} r={5} fill={ink} stroke="none" />
-          <Circle cx={112} cy={126} r={5} fill={ink} stroke="none" />
-          <Path d="M90 142 Q100 150 110 142" strokeWidth={4.8} />
-          <Path d="M56 132 Q34 140 36 162" strokeWidth={4.8} />
-          <Path d="M144 126 Q170 104 176 78" strokeWidth={4.8} />
-          <Path
-            d="M88 176 L84 198 M112 176 L116 198 M76 198 L90 198 M110 198 L124 198"
-            strokeWidth={4.8}
-          />
-        </G>
-
-        <Rect x={30} y={250} width={120} height={18} rx={6} fill={paper} />
-        <Path
-          d="M42 268 L42 280 Q30 284 30 300 L30 380 Q30 398 50 398 L130 398 Q150 398 150 380 L150 300 Q150 284 138 280 L138 268"
-          fill={paper}
-        />
-        <Path d="M44 300 L44 372" strokeWidth={2} opacity={0.35} />
-        <Rect x={55} y={320} width={70} height={30} rx={4} fill={paper} />
-
-        <Path d="M0 400 L392 400 M300 400 L300 432" strokeWidth={3} />
-
-        <Path
-          d="M226 344 C 224 318, 262 306, 298 308 C 340 310, 362 326, 358 346 C 354 368, 318 378, 286 376 C 248 374, 228 364, 226 344 Z"
-          strokeWidth={2.2}
-          fill={paper}
-        />
-        <Path d="M226 330 C 206 312, 196 290, 176 272" strokeWidth={2.2} />
-        <Path d="M186 274 L175 271 L177 283" strokeWidth={2.2} />
-        <Path
-          d="M206 196 L206 208 M200 202 L212 202 M352 22 L352 32 M347 27 L357 27"
-          strokeWidth={2.4}
-        />
+        <Path d="M52 34 C 72 12, 96 16, 102 44" strokeDasharray="2 7" />
+        <Path d="M95 40 L102 46 L106 37" strokeWidth={2.4} />
+        <Path d="M76 58 L128 58 L122 100 L82 100 Z" fill={colors.highlight} />
+        <Path d="M76 58 L84 48 L120 48 L128 58" fill={colors.bg} />
       </G>
-
-      <Use href="#ember-mini" transform="translate(234 62) scale(0.85)" />
-      <Use href="#ember-mini" transform="translate(194 70) scale(0.95)" />
-      <Use href="#ember-mini" transform="translate(142 152) scale(0.9)" />
-      <Use href="#ember-mini" transform="translate(68 374) scale(1.05)" />
-      <Use href="#ember-mini" transform="translate(112 370) scale(0.85)" />
-
-      <SvgText x={90} y={341} textAnchor="middle" fontFamily={handFont} fontSize={17} fill={ink}>
-        7 DAYS
+      <SvgText x={102} y={86} textAnchor="middle" fontFamily={scriptFont} fontSize={13} fill={INK}>
+        intent
       </SvgText>
-      <SvgText x={292} y={338} textAnchor="middle" fontFamily={handFont} fontSize={18} fill={ink}>
-        keeps only what
+    </Svg>
+  );
+}
+
+/** Day 1 crisp, day 4 melting, day 7 crumpled into the Let go bin. */
+function MeltArt() {
+  return (
+    <Svg width={132} height={112} viewBox="0 0 132 112">
+      <G {...LINE}>
+        <Rect x={4} y={26} width={30} height={38} rx={5} fill={colors.bg} />
+        <Rect x={8} y={30} width={22} height={14} rx={2} fill={colors.peach} strokeWidth={1.8} />
+        <Path d="M9 50 L29 50 M9 56 L23 56" strokeWidth={1.8} />
+
+        <Path
+          d="M46 31 Q46 26 51 26 L71 26 Q76 26 76 31 L76 56 Q73 58 72 64 Q71 70 68 64 Q66 58 62 60 Q59 62 58 72 Q57 79 55 72 Q53 62 50 60 Q47 58 46 56 Z"
+          fill={colors.bg}
+        />
+        <Rect x={50} y={30} width={22} height={13} rx={2} fill={colors.peach} strokeWidth={1.8} />
+        <Path d="M51 49 L69 49" strokeWidth={1.8} />
+        <Path d="M57 82 Q55 86 57 88 Q59 86 57 82 Z" fill={INK} strokeWidth={1.4} />
+
+        <Path d="M102 26 L106 19 L113 21 L118 17 L121 25 L118 33 L110 36 L104 33 Z" fill={colors.bg} />
+        <Path d="M106 23 L111 27 L117 23 M108 31 L111 27" strokeWidth={1.6} />
+        <Path d="M111 39 L111 45" strokeDasharray="2 3" strokeWidth={1.8} />
+        <Path d="M88 52 L128 52" />
+        <Path d="M102 52 L102 48 L118 48 L118 52" />
+        <Path d="M92 56 L96 92 L122 92 L126 56 Z" fill={colors.surface} />
+        <Path d="M4 100 L128 100" strokeWidth={2} />
+      </G>
+      <SvgText x={109} y={79} textAnchor="middle" fontFamily={scriptFont} fontSize={11} fill={INK}>
+        let go
       </SvgText>
-      <SvgText x={292} y={360} textAnchor="middle" fontFamily={handFont} fontSize={18} fill={ink}>
-        you'll use
+      <SvgText x={19} y={111} textAnchor="middle" fontFamily={scriptFont} fontSize={12} fill={INK}>
+        day 1
+      </SvgText>
+      <SvgText x={61} y={111} textAnchor="middle" fontFamily={scriptFont} fontSize={12} fill={INK}>
+        day 4
+      </SvgText>
+      <SvgText x={109} y={111} textAnchor="middle" fontFamily={scriptFont} fontSize={12} fill={INK}>
+        day 7
+      </SvgText>
+    </Svg>
+  );
+}
+
+/** One post jumps into the Kept jar; the other drops into Let go. */
+function KeepArt() {
+  return (
+    <Svg width={132} height={110} viewBox="0 0 132 110">
+      <G {...LINE}>
+        <Rect x={6} y={38} width={30} height={36} rx={5} fill={colors.bg} />
+        <Path d="M11 46 L31 46 M11 54 L25 54" strokeWidth={2} />
+        <Path d="M38 48 C 54 30, 64 22, 80 20" />
+        <Path d="M72 15 L81 20 L73 27" />
+        <Path
+          d="M90 6 L90 12 Q84 15 84 22 L84 50 Q84 58 92 58 L118 58 Q126 58 126 50 L126 22 Q126 15 120 12 L120 6 Z"
+          fill={colors.bg}
+        />
+        <Rect x={92} y={28} width={26} height={9} rx={4.5} fill={colors.highlight} strokeWidth={1.8} />
+        <Rect x={92} y={41} width={20} height={9} rx={4.5} fill={colors.bg} strokeWidth={1.8} />
+        <Path d="M38 66 C 56 80, 66 84, 82 84" strokeDasharray="2 6" />
+        <Path d="M88 72 L126 72" />
+        <Path d="M101 72 L101 68 L113 68 L113 72" />
+        <Path d="M91 76 L94 104 L120 104 L123 76 Z" fill={colors.surface} />
+      </G>
+      <SvgText x={105} y={22} textAnchor="middle" fontFamily={scriptFont} fontSize={12} fill={INK}>
+        KEPT
+      </SvgText>
+      <SvgText x={107} y={94} textAnchor="middle" fontFamily={scriptFont} fontSize={11} fill={INK}>
+        let go
       </SvgText>
     </Svg>
   );
@@ -235,44 +254,27 @@ function WelcomeDoodle() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { paddingTop: 26, paddingHorizontal: 22, alignItems: "center" },
-  wordmark: {
-    fontFamily: displayFont,
-    fontSize: 50,
-    lineHeight: 50,
-    textAlign: "center",
-    color: colors.ink,
+  scroll: { paddingHorizontal: 20, paddingTop: 26, paddingBottom: 12, gap: 12 },
+  header: { marginBottom: 4 },
+  wordmark: { fontFamily: displayFont, fontSize: 34, lineHeight: 38, color: colors.ink },
+  wordmarkDot: { fontFamily: displayFont, color: colors.orange },
+  tagline: { marginTop: 2, fontFamily: scriptFont, fontSize: 24, lineHeight: 28, color: colors.ink },
+  panel: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 2,
+    borderColor: colors.ink,
+    borderRadius: 22,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
   },
-  tagline: {
-    marginTop: 4,
-    fontFamily: handFont,
-    fontSize: 31,
-    lineHeight: 36,
-    color: colors.ink,
-  },
-  stage: { flex: 1, minHeight: 300 },
-  headline: {
-    position: "absolute",
-    left: 22,
-    top: 18,
-    zIndex: 1,
-    fontSize: 25,
-    lineHeight: 26,
-    fontWeight: "800",
-    letterSpacing: -0.25,
-    color: colors.ink,
-  },
-  art: { position: "absolute", left: 0, right: 0, top: 64, bottom: 0 },
-  bottom: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 26 },
-  blurb: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: "300",
-    color: colors.inkSoft,
-    marginBottom: 16,
-  },
-  blurbBold: { fontWeight: "600" },
-  buttons: { flexDirection: "row", gap: 12 },
+  panelTinted: { backgroundColor: colors.surface },
+  panelText: { flex: 1, minWidth: 0 },
+  panelNum: { fontFamily: scriptFont, fontSize: 28, lineHeight: 30, color: colors.orange },
+  panelTitle: { marginTop: 2, fontSize: 18, fontWeight: "800", letterSpacing: -0.3, color: colors.ink },
+  panelBody: { marginTop: 3, fontSize: 14, lineHeight: 19, color: colors.muted },
+  buttons: { flexDirection: "row", gap: 12, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 26 },
   ghostBtn: {
     flex: 1,
     minHeight: 54,
@@ -282,7 +284,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  ghostText: { fontSize: 16, fontWeight: "500", color: colors.ink },
+  ghostText: { fontSize: 16, fontWeight: "600", color: colors.ink },
   solidBtn: {
     flex: 1,
     minHeight: 54,
@@ -291,8 +293,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  solidText: { fontSize: 16, fontWeight: "600", color: "#FFFFFF" },
-  scrim: { flex: 1, backgroundColor: "rgba(28,20,16,0.35)" },
+  solidText: { fontSize: 16, fontWeight: "700", color: "#FFFFFF" },
+  scrim: { flex: 1, backgroundColor: "rgba(27, 42, 74,0.35)" },
   sheet: {
     paddingHorizontal: 22,
     paddingTop: 18,
@@ -307,15 +309,15 @@ const styles = StyleSheet.create({
   sheetTitle: {
     fontSize: 30,
     lineHeight: 34,
-    fontWeight: "300",
+    fontWeight: "800",
     letterSpacing: -1,
     color: colors.ink,
     paddingBottom: 6,
   },
   step: { flexDirection: "row", gap: 14, paddingVertical: 12 },
-  stepNum: { fontFamily: handFont, fontSize: 30, lineHeight: 32, color: colors.orangeDeep, width: 22 },
+  stepNum: { fontFamily: scriptFont, fontSize: 30, lineHeight: 32, color: colors.orangeDeep, width: 22 },
   stepBody: { flex: 1 },
   stepTitle: { fontSize: 17, fontWeight: "700", color: colors.ink },
-  stepText: { marginTop: 2, fontSize: 15, lineHeight: 21, fontWeight: "300", color: colors.inkSoft },
+  stepText: { marginTop: 2, fontSize: 15, lineHeight: 21, fontWeight: "400", color: colors.inkSoft },
   sheetBtn: { flex: 0, marginTop: 14 },
 });

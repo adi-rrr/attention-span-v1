@@ -1,0 +1,8 @@
+{
+  "name": "intent-waitlist",
+  "private": true,
+  "description": "Intent's waitlist landing page. Separate from the main app.",
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

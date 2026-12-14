@@ -17,6 +17,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { labelOf, useCategories } from "./categories";
 import { CategoryPicker } from "./components/CategoryPicker";
+import { PostMedia } from "./components/PostMedia";
+import { PostPeek, type PostPeekHandle } from "./components/PostPeek";
 import { PostViewer, canViewPost } from "./components/PostViewer";
 import { ReminderPickerModal } from "./components/ReminderPickerModal";
 import {
@@ -141,6 +143,19 @@ export function DecideScreen({ items, startIndex, lifespanDays, onClose }: Props
   const [pickerOpen, setPickerOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [viewing, setViewing] = useState<Save | null>(null);
+  // Holding the post's image shows the whole post over the card until release.
+  const [peeking, setPeeking] = useState(false);
+  const peekRef = useRef<PostPeekHandle>(null);
+
+  function startPeek() {
+    setPeeking(true);
+    peekRef.current?.play();
+  }
+
+  function endPeek() {
+    setPeeking(false);
+    peekRef.current?.stop();
+  }
   const [pending, setPending] = useState<Pending | null>(null);
   const pendingRef = useRef<Pending | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -381,14 +396,33 @@ export function DecideScreen({ items, startIndex, lifespanDays, onClose }: Props
               </Text>
             </View>
 
-            <View style={[styles.meltCard, days <= 1 && styles.meltCardHot]}>
-              <MeltWord daysLeft={days} size={48} center />
-              {/* One line: phones shrink the text slightly rather than wrap it. */}
-              <Text style={styles.meltTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {copy.title}
-              </Text>
-              {copy.hint ? <Text style={styles.meltHint}>{copy.hint}</Text> : null}
-            </View>
+            {save.media && save.media.length > 0 ? (
+              <>
+                {/* The post itself, so deciding needs no View post tap. */}
+                <PostMedia
+                  save={save}
+                  height={Math.min(260, Math.round(height * 0.3))}
+                  onOpen={() => setViewing(save)}
+                  onPeekStart={startPeek}
+                  onPeekEnd={endPeek}
+                />
+                <View style={styles.stageRow}>
+                  <MeltWord daysLeft={days} size={16} />
+                  <Text style={styles.stageLine} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {copy.title}
+                  </Text>
+                </View>
+              </>
+            ) : (
+              <View style={[styles.meltCard, days <= 1 && styles.meltCardHot]}>
+                <MeltWord daysLeft={days} size={48} center />
+                {/* One line: phones shrink the text slightly rather than wrap it. */}
+                <Text style={styles.meltTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {copy.title}
+                </Text>
+                {copy.hint ? <Text style={styles.meltHint}>{copy.hint}</Text> : null}
+              </View>
+            )}
             <Text style={styles.meta}>
               {platformLabel(save.platform)}
               {save.place_name ? ` · ${save.place_name}` : ""}
@@ -401,7 +435,8 @@ export function DecideScreen({ items, startIndex, lifespanDays, onClose }: Props
             </View>
             <View style={styles.cardFoot}>
               <Text style={[styles.fade, life.urgent && styles.fadeUrgent]}>{life.label}</Text>
-              {canViewPost(save) ? (
+              {/* With an image on the card, tapping it opens the post instead. */}
+              {canViewPost(save) && !save.media?.length ? (
                 <Pressable
                   style={styles.openBtn}
                   onPress={() => setViewing(save)}
@@ -411,6 +446,16 @@ export function DecideScreen({ items, startIndex, lifespanDays, onClose }: Props
                 </Pressable>
               ) : null}
             </View>
+
+            {save.media?.length ? (
+              <PostPeek
+                key={save.id}
+                ref={peekRef}
+                sourceUrl={save.source_url}
+                visible={peeking}
+                style={styles.peek}
+              />
+            ) : null}
 
             {(Object.keys(SWIPES) as Direction[]).map((dir) => (
               <Animated.View
@@ -428,8 +473,19 @@ export function DecideScreen({ items, startIndex, lifespanDays, onClose }: Props
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
+        {/* One obvious action: Did it is the big navy button; the rest sit under it. */}
+        <Pressable
+          style={styles.primaryAction}
+          onPress={() => fling("right")}
+          accessibilityRole="button"
+          accessibilityLabel={SWIPES.right.label}
+        >
+          <Text style={styles.primaryActionText}>
+            {SWIPES.right.label} {SWIPES.right.arrow}
+          </Text>
+        </Pressable>
         <View style={styles.actionRow}>
-          {(["left", "up", "down", "right"] as Direction[]).map((dir) => (
+          {(["up", "down", "left"] as Direction[]).map((dir) => (
             <Pressable
               key={dir}
               style={styles.actionBtn}
@@ -437,8 +493,9 @@ export function DecideScreen({ items, startIndex, lifespanDays, onClose }: Props
               accessibilityRole="button"
               accessibilityLabel={SWIPES[dir].label}
             >
-              <Text style={styles.actionArrow}>{SWIPES[dir].arrow}</Text>
-              <Text style={styles.actionLabel}>{SWIPES[dir].label}</Text>
+              <Text style={[styles.actionLabel, dir === "left" && styles.actionLabelHot]}>
+                {SWIPES[dir].arrow} {SWIPES[dir].label}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -518,7 +575,7 @@ function SwipeGuide({ onClose }: { onClose: () => void }) {
         <Text style={styles.guideSub}>keep the one lesson{"\n"}</Text>Distill it{"\n"}↓
       </Text>
       <Text style={styles.guideNote}>
-        The buttons under the card do the same. Let go and Did it can be undone for 5 seconds.
+        The buttons under the card do the same. Let go and Did it can be undone for 5 seconds. Hold the image to view the post; tap it to open it.
       </Text>
       <Pressable style={styles.guideBtn} onPress={onClose} accessibilityRole="button">
         <Text style={styles.guideBtnText}>Got it</Text>
@@ -747,6 +804,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   meltCardHot: { backgroundColor: colors.accentTint, borderColor: colors.orange },
+  stageRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10, marginBottom: 4 },
+  stageLine: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.ink },
   meltTitle: {
     marginTop: 6,
     paddingHorizontal: 10,
@@ -755,7 +814,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
     textAlign: "center",
   },
-  meltHint: { marginTop: 2, fontSize: 14, fontWeight: "300", color: colors.inkSoft },
+  meltHint: { marginTop: 2, fontSize: 14, fontWeight: "400", color: colors.inkSoft },
   card: { paddingTop: 16 },
   dotsRow: { marginTop: 12 },
   meta: {
@@ -767,7 +826,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 28,
     lineHeight: 31,
-    fontWeight: "300",
+    fontWeight: "800",
     letterSpacing: -0.8,
     color: colors.ink,
   },
@@ -789,7 +848,7 @@ const styles = StyleSheet.create({
   hint: { marginTop: 6, fontSize: 14, lineHeight: 20, color: colors.muted },
   whenValueSmall: { fontSize: 15, fontWeight: "700", color: colors.ink },
   fade: { fontSize: 13, fontWeight: "600", color: colors.muted },
-  fadeUrgent: { color: "#B23F0C" },
+  fadeUrgent: { color: "#C2410C" },
   textBtn: {
     minHeight: 44,
     alignItems: "center",
@@ -811,8 +870,8 @@ const styles = StyleSheet.create({
   doodleRow: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
   doodleNote: {
     fontFamily: handFont,
-    fontSize: 20,
-    lineHeight: 21,
+    fontSize: 14,
+    lineHeight: 18,
     color: colors.orangeDeep,
     paddingBottom: 22,
     transform: [{ rotate: "-4deg" }],
@@ -833,7 +892,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontSize: 30,
     lineHeight: 33,
-    fontWeight: "300",
+    fontWeight: "800",
     letterSpacing: -0.9,
     color: colors.ink,
   },
@@ -847,7 +906,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.ink,
     fontSize: 21,
     lineHeight: 27,
-    fontWeight: "300",
+    fontWeight: "400",
     color: colors.ink,
     textAlignVertical: "top",
   },
@@ -893,6 +952,7 @@ const styles = StyleSheet.create({
   laterNote: { marginTop: 16, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   deckPad: { flex: 1, padding: 20, paddingBottom: 8 },
   deckArea: { flex: 1, justifyContent: "center" },
+  peek: { borderRadius: 32, overflow: "hidden" },
   swipeCard: {
     padding: 18,
     borderRadius: 32,
@@ -908,8 +968,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
     justifyContent: "center",
   },
-  categoryChipText: { fontSize: 14, fontWeight: "600", color: "#FDF0DE" },
-  chipNote: { fontFamily: handFont, fontSize: 17, color: colors.orangeDeep },
+  categoryChipText: { fontSize: 14, fontWeight: "600", color: "#FFFFFF" },
+  chipNote: { fontFamily: handFont, fontSize: 13, color: colors.muted },
   stamp: {
     position: "absolute",
     paddingHorizontal: 14,
@@ -924,18 +984,26 @@ const styles = StyleSheet.create({
   stamp_up: { bottom: 20, alignSelf: "center" },
   stamp_down: { top: 20, alignSelf: "center" },
   stampText: { fontSize: 18, fontWeight: "800", color: colors.orangeDeep },
-  actionRow: { flexDirection: "row", gap: 8, marginTop: 14 },
-  actionBtn: {
-    flex: 1,
-    minHeight: 60,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: colors.ink,
+  primaryAction: {
+    marginTop: 14,
+    minHeight: 56,
+    borderRadius: 999,
+    backgroundColor: colors.ink,
     alignItems: "center",
     justifyContent: "center",
   },
-  actionArrow: { fontSize: 18, fontWeight: "700", color: colors.ink },
-  actionLabel: { fontSize: 12, fontWeight: "600", color: colors.inkSoft },
+  primaryActionText: { fontSize: 17, fontWeight: "700", color: "#FFFFFF" },
+  actionRow: { flexDirection: "row", gap: 8, marginTop: 8 },
+  actionBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 999,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  actionLabel: { fontSize: 15, fontWeight: "700", color: colors.ink },
+  actionLabelHot: { color: colors.accentText },
   undoBar: {
     position: "absolute",
     left: 16,
@@ -950,7 +1018,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: colors.ink,
   },
-  undoText: { flex: 1, fontSize: 14, color: "#FDF0DE" },
+  undoText: { flex: 1, fontSize: 14, color: "#FFFFFF" },
   undoBtn: {
     minHeight: 40,
     paddingHorizontal: 16,
@@ -965,7 +1033,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(28,20,16,0.88)",
+    backgroundColor: "rgba(27, 42, 74,0.88)",
     padding: 24,
     justifyContent: "center",
     gap: 22,
@@ -975,7 +1043,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "700",
     lineHeight: 26,
-    color: "#FDF0DE",
+    color: "#FFFFFF",
   },
   guideTop: {},
   guideMiddle: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
@@ -985,20 +1053,20 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "700",
     lineHeight: 26,
-    color: "#FDF0DE",
+    color: "#FFFFFF",
   },
-  guideSub: { fontSize: 13, fontWeight: "400", color: "#BDB0A4" },
+  guideSub: { fontSize: 13, fontWeight: "400", color: "#C9D1DE" },
   guideCard: {
     flex: 1,
     height: 140,
     borderRadius: 24,
     borderWidth: 1.5,
-    borderColor: "#FDF0DE",
+    borderColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
   },
-  guideCardText: { fontFamily: handFont, fontSize: 20, color: "#FDF0DE" },
-  guideNote: { textAlign: "center", fontSize: 13, lineHeight: 19, color: "#BDB0A4" },
+  guideCardText: { fontFamily: handFont, fontSize: 16, color: "#FFFFFF" },
+  guideNote: { textAlign: "center", fontSize: 13, lineHeight: 19, color: "#C9D1DE" },
   guideBtn: {
     alignSelf: "center",
     minHeight: 52,

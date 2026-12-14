@@ -44,7 +44,7 @@ export function TextPromptModal({
             value={value}
             onChangeText={setValue}
             placeholder={placeholder}
-            placeholderTextColor="#8C7E72"
+            placeholderTextColor="#6B7790"
             autoFocus
           />
           <View style={styles.actions}>
@@ -68,7 +68,7 @@ export function TextPromptModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(26, 23, 20, 0.45)",
+    backgroundColor: "rgba(27, 42, 74, 0.45)",
     justifyContent: "center",
     padding: 24,
   },
@@ -76,18 +76,18 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#1C1410",
+    color: "#1B2A4A",
     marginBottom: 12,
   },
   input: {
     borderWidth: 1,
-    borderColor: "#DCD3C8",
+    borderColor: "#E3E8F0",
     borderRadius: 18,
     paddingHorizontal: 12,
     paddingVertical: 12,
     backgroundColor: "#FFF",
     fontSize: 16,
-    color: "#1C1410",
+    color: "#1B2A4A",
   },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: 10, marginTop: 16 },
   btn: {
@@ -97,9 +97,9 @@ const styles = StyleSheet.create({
     minWidth: 96,
     alignItems: "center",
   },
-  ghost: { backgroundColor: "#E6DFD5" },
-  ghostText: { color: "#1C1410", fontWeight: "600" },
-  primary: { backgroundColor: "#1C1410" },
+  ghost: { backgroundColor: "#EEF1F6" },
+  ghostText: { color: "#1B2A4A", fontWeight: "600" },
+  primary: { backgroundColor: "#1B2A4A" },
   primaryText: { color: "#FFF", fontWeight: "600" },
   disabled: { opacity: 0.5 },
 });

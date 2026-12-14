@@ -104,7 +104,7 @@ function ScreenshotViewer({ save, onClose }: { save: Save; onClose: () => void }
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(26, 23, 20, 0.55)",
+    backgroundColor: "rgba(27, 42, 74, 0.55)",
     alignItems: "center",
     justifyContent: "center",
   },

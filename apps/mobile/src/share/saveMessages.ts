@@ -10,9 +10,9 @@ function shortDate(iso: string | undefined) {
   });
 }
 
-export function savedMessage(lifespanDays: number | null): SaveOutcome {
-  const days = lifespanDays ?? 7;
-  return { ok: true, message: `Saved · fades in ${days} days unless you act on it` };
+/** The confirmation after a share. The fade timer is explained in the app, not here. */
+export function savedMessage(_lifespanDays?: number | null): SaveOutcome {
+  return { ok: true, message: "Saved in Intent" };
 }
 
 /** One plain-English line for why a share didn't save, and what to do next. */

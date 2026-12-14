@@ -85,7 +85,7 @@ export function CategoryPicker({ visible, selected, onPick, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(28,20,16,0.35)" },
+  backdrop: { flex: 1, backgroundColor: "rgba(27, 42, 74,0.35)" },
   sheet: {
     backgroundColor: colors.bg,
     borderTopLeftRadius: 28,
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   headRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  title: { fontSize: 24, fontWeight: "300", letterSpacing: -0.6, color: colors.ink },
+  title: { fontSize: 24, fontWeight: "800", letterSpacing: -0.6, color: colors.ink },
   modeBtn: {
     minHeight: 40,
     paddingHorizontal: 14,
@@ -124,6 +124,6 @@ const styles = StyleSheet.create({
   },
   chipOn: { backgroundColor: colors.ink },
   chipText: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  chipTextOn: { color: "#FDF0DE" },
+  chipTextOn: { color: "#FFFFFF" },
   error: { marginTop: 12, color: colors.danger, fontSize: 14 },
 });

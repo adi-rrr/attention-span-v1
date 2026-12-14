@@ -47,7 +47,7 @@ export function ArrivalSheet({ arrival, onGo, onLater }: Props) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(28,20,16,0.35)" },
+  backdrop: { flex: 1, backgroundColor: "rgba(27, 42, 74,0.35)" },
   sheet: {
     backgroundColor: colors.bg,
     borderTopLeftRadius: 28,
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   note: {
     fontFamily: handFont,
-    fontSize: 20,
+    fontSize: 14,
     color: colors.orangeDeep,
     paddingBottom: 10,
     transform: [{ rotate: "-4deg" }],
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     fontSize: 32,
     lineHeight: 36,
-    fontWeight: "300",
+    fontWeight: "800",
     letterSpacing: -1,
     color: colors.ink,
   },

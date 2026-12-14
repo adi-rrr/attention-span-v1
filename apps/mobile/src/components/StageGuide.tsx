@@ -68,7 +68,7 @@ export function StageGuide({ visible, onClose }: Props) {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(26, 23, 20, 0.45)",
+    backgroundColor: "rgba(27, 42, 74, 0.45)",
     justifyContent: "flex-end",
   },
   sheet: {
@@ -79,7 +79,13 @@ const styles = StyleSheet.create({
     paddingTop: 22,
     paddingBottom: 32,
   },
-  eyebrow: { fontFamily: handFont, fontSize: 20, color: colors.orangeDeep },
+  eyebrow: {
+    fontFamily: handFont,
+    fontSize: 13,
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+    color: colors.faint,
+  },
   title: { marginTop: 2, fontSize: 24, fontWeight: "800", color: colors.ink },
   lead: { marginTop: 6, fontSize: 15, lineHeight: 21, color: colors.inkSoft },
   row: {

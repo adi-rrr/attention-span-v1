@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
   },
   metaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   meta: { flex: 1, fontSize: 12, fontWeight: "600", color: colors.muted },
-  done: { fontFamily: handFont, fontSize: 18, color: colors.orangeDeep },
+  done: { fontFamily: handFont, fontSize: 13, color: colors.orangeDeep },
   title: { marginTop: 2, fontSize: 16, lineHeight: 21, fontWeight: "700", color: colors.ink },
-  snippet: { marginTop: 6, fontSize: 14, lineHeight: 20, fontWeight: "300", color: colors.inkSoft },
+  snippet: { marginTop: 6, fontSize: 14, lineHeight: 20, fontWeight: "400", color: colors.inkSoft },
 });

@@ -17,14 +17,14 @@ type DayState = "acted" | "faded" | "quiet" | "today" | "future" | "blank";
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const TODAY_COLOR = "#E2551A";
-const LET_GO_COLOR = "#B23F0C";
+const LET_GO_COLOR = "#C2410C";
 
 const DOT: Record<Exclude<DayState, "blank">, object> = {
   acted: { backgroundColor: colors.ink },
-  faded: { backgroundColor: "#CFC6BB" },
-  quiet: { borderWidth: 2, borderColor: "#CFC6BB", backgroundColor: "transparent" },
+  faded: { backgroundColor: "#C9D1DE" },
+  quiet: { borderWidth: 2, borderColor: "#C9D1DE", backgroundColor: "transparent" },
   today: { backgroundColor: TODAY_COLOR },
-  future: { backgroundColor: "#E6DFD5" },
+  future: { backgroundColor: "#EEF1F6" },
 };
 
 /** The count inside a dot, readable on that dot's fill. */
@@ -39,9 +39,10 @@ const DOT_TEXT: Record<Exclude<DayState, "blank">, object> = {
 /** Where this month's saves went, in the same colours as the calendar. */
 const PARTS = [
   { key: "acted", label: "acted", color: colors.ink },
+  { key: "kept", label: "kept, not done yet", color: "#8A97B0" },
+  { key: "waiting", label: "waiting", color: "#F6E82C" },
+  { key: "faded", label: "faded", color: "#C9D1DE" },
   { key: "let_go", label: "let go", color: LET_GO_COLOR },
-  { key: "faded", label: "faded", color: "#CFC6BB" },
-  { key: "waiting", label: "waiting", color: "#F2B98C" },
 ] as const;
 
 type DayCell = { state: DayState; date: number; info?: MirrorDay };
@@ -82,8 +83,6 @@ function buildWeeks(data: Mirror): DayCell[][] {
 export type MirrorStat = "done" | "planned" | "distilled";
 
 type Props = {
-  /** Tapping a count shows what's behind it. */
-  onOpenStat: (stat: MirrorStat) => void;
   /** Tapping a count in a day's bubble lists that day's saves of that kind. */
   onOpenDay: (stat: MirrorStat, day: string) => void;
   /** Opens the sorting deck. */
@@ -92,31 +91,6 @@ type Props = {
   onViewReminders: () => void;
   onOpenSave: (saveId: string) => void;
 };
-
-/**
- * One honest line under the score: a reality check plus the next step.
- * Never a made-up statistic; only the user's own numbers.
- */
-export function pushLine(m: Mirror): string {
-  const waiting = m.inbox.total;
-  const sortBit = waiting
-    ? ` ${waiting} waiting, about ${m.inbox.sort_minutes} min.`
-    : "";
-  if (m.saved === 0 && waiting === 0) {
-    return "Nothing saved this month yet. Share a post when something catches you.";
-  }
-  if (m.acted === 0) {
-    return `Most saves never get opened again. Yours don't have to.${sortBit}`;
-  }
-  const ratio = m.saved > 0 ? m.acted / m.saved : 1;
-  if (ratio < 0.3) {
-    return `${m.acted} of ${m.saved} is a start, and normal early on. Sort a few a day for 3–4 days and you're caught up.`;
-  }
-  if (ratio < 0.6) {
-    return `Solid progress. Sort as saves come in and nothing fades on you.${sortBit}`;
-  }
-  return "You act on most of what you save. That's rare. Keep it going.";
-}
 
 /** "5 / 29" shrinks as the digits grow so it stays on one line. */
 function scoreFontSize(acted: number, saved: number): number {
@@ -166,9 +140,16 @@ function isToday(iso: string | null | undefined): boolean {
   return new Date(iso).toDateString() === new Date().toDateString();
 }
 
+/** Mirror only previews the next week; later plans wait for their own reminder. */
+const COMING_UP_DAYS = 7;
+
+function isComingUp(iso: string | null | undefined): boolean {
+  if (!iso) return false;
+  return new Date(iso).getTime() - Date.now() <= COMING_UP_DAYS * 24 * 60 * 60 * 1000;
+}
+
 /** This month, honestly: how much of what you saved you acted on. */
 export function MirrorScreen({
-  onOpenStat,
   onOpenDay,
   onSort,
   onViewReminders,
@@ -234,7 +215,6 @@ export function MirrorScreen({
 
       <Breakdown data={data} />
 
-      <Text style={styles.pushLine}>{pushLine(data)}</Text>
       <NextCard
         data={data}
         onSort={onSort}
@@ -303,49 +283,6 @@ export function MirrorScreen({
         })}
       </View>
 
-      <View style={styles.legend}>
-        {(
-          [
-            ["acted", "acted"],
-            ["faded", "something faded"],
-            ["quiet", "quiet"],
-            ["today", "today"],
-          ] as const
-        ).map(([state, label]) => (
-          <View key={state} style={styles.legendItem}>
-            <View style={[styles.legendDot, DOT[state]]} />
-            <Text style={styles.legendText}>{label}</Text>
-          </View>
-        ))}
-      </View>
-
-      <View style={styles.rule} />
-      <View style={styles.stats}>
-        {(
-          [
-            ["did it", data.done, "done"],
-            ["planned", data.planned, "planned"],
-            ["distilled", data.distilled, "distilled"],
-          ] as const
-        ).map(([label, value, stat]) => (
-          <Pressable
-            key={label}
-            style={styles.stat}
-            onPress={() => onOpenStat(stat)}
-            accessibilityRole="button"
-            accessibilityLabel={`${value} ${label}. Show them`}
-          >
-            <Text style={styles.statNum}>{value}</Text>
-            <Text style={styles.statLabel}>{label} ›</Text>
-          </Pressable>
-        ))}
-        {/* Let-go saves are deleted by design, so there's nothing to open. */}
-        <View style={styles.stat}>
-          <Text style={[styles.statNum, styles.statNumAccent]}>{data.let_go}</Text>
-          <Text style={styles.statLabel}>let go</Text>
-        </View>
-      </View>
-      <View style={styles.rule} />
     </ScrollView>
   );
 }
@@ -366,6 +303,7 @@ function NextCard({
   onOpenSave: (saveId: string) => void;
 }) {
   const today = data.upcoming.filter((s) => isToday(s.plan_at));
+  const soon = data.upcoming.filter((s) => isComingUp(s.plan_at));
   const waiting = data.inbox.total;
 
   const planRow = (s: Save) => (
@@ -407,10 +345,10 @@ function NextCard({
           </View>
           <Text style={styles.sortArrow}>Sort now →</Text>
         </Pressable>
-        {data.upcoming[0] ? (
+        {soon[0] ? (
           <>
             <Text style={[styles.nextEyebrow, { marginTop: 12 }]}>next up</Text>
-            {planRow(data.upcoming[0])}
+            {planRow(soon[0])}
             <Pressable onPress={onViewReminders} style={styles.nextLink} accessibilityRole="button">
               <Text style={styles.nextLinkText}>View all reminders ›</Text>
             </Pressable>
@@ -420,11 +358,11 @@ function NextCard({
     );
   }
 
-  if (data.upcoming.length > 0) {
+  if (soon.length > 0) {
     return (
       <View style={styles.nextCard}>
         <Text style={styles.nextEyebrow}>coming up</Text>
-        {data.upcoming.map(planRow)}
+        {soon.map(planRow)}
         <Pressable onPress={onViewReminders} style={styles.nextLink} accessibilityRole="button">
           <Text style={styles.nextLinkText}>View all reminders ›</Text>
         </Pressable>
@@ -510,12 +448,14 @@ function DayBubble({
 }
 
 /**
- * One bar for where the saves went: acted, let go, faded, still waiting.
+ * One bar for where the saves went: acted (done), kept as a plan or takeaway
+ * but not done yet, let go, faded, still waiting.
  * Waiting is today's inbox, so it can include saves from last month.
  */
 function Breakdown({ data }: { data: Mirror }) {
   const counts = {
     acted: data.acted,
+    kept: data.planned + data.distilled,
     let_go: data.let_go,
     faded: data.faded,
     waiting: data.inbox.total,
@@ -555,9 +495,9 @@ const styles = StyleSheet.create({
     marginLeft: -4,
   },
   // Nested text picks its own font from its own weight, so restate the weight.
-  bigNumSaved: { color: "#B7AA9C", fontWeight: "800" },
+  bigNumSaved: { color: "#7C88A0", fontWeight: "800" },
   actedOn: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5, color: colors.ink },
-  savedLabel: { color: "#B7AA9C", fontWeight: "800" },
+  savedLabel: { color: "#7C88A0", fontWeight: "800" },
   month: { fontSize: 28, fontWeight: "400", color: colors.muted, marginTop: -2 },
   breakdown: { marginTop: 14 },
   bar: {
@@ -610,7 +550,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     minHeight: 28,
   },
-  bubbleRow: { fontSize: 14, color: "#E8DFD5" },
+  bubbleRow: { fontSize: 14, color: "#D6DDEA" },
   bubbleNum: { fontWeight: "800", color: "#FFFFFF" },
   bubbleArrow: { fontSize: 18, fontWeight: "700", color: colors.peach },
   bubbleTail: {
@@ -635,23 +575,9 @@ const styles = StyleSheet.create({
   grid: { gap: 10 },
   cell: { width: "100%", aspectRatio: 1 },
   dot: { borderRadius: 999, alignItems: "center", justifyContent: "center" },
-  legend: {
-    marginTop: 18,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    columnGap: 16,
-    rowGap: 6,
-  },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   legendDot: { width: 14, height: 14, borderRadius: 7 },
   legendText: { fontSize: 14, color: colors.inkSoft },
-  rule: { height: 2, backgroundColor: colors.ink, marginVertical: 16 },
-  stats: { flexDirection: "row" },
-  stat: { flex: 1, minHeight: 56 },
-  statNum: { fontSize: 32, fontWeight: "800", color: colors.ink },
-  statNumAccent: { color: LET_GO_COLOR },
-  statLabel: { fontSize: 14, color: colors.inkSoft },
-  pushLine: { marginTop: 14, fontSize: 16, lineHeight: 23, color: colors.inkSoft },
   nextCard: {
     marginTop: 16,
     padding: 16,
@@ -660,7 +586,13 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
     backgroundColor: colors.surface,
   },
-  nextEyebrow: { fontFamily: handFont, fontSize: 18, color: colors.orangeDeep },
+  nextEyebrow: {
+    fontFamily: handFont,
+    fontSize: 12,
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+    color: colors.faint,
+  },
   planRow: { minHeight: 44, justifyContent: "center", paddingVertical: 4 },
   planWhen: { fontSize: 12, fontWeight: "600", color: colors.muted },
   planText: { fontSize: 16, fontWeight: "600", color: colors.ink },

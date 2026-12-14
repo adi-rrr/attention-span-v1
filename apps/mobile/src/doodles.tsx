@@ -43,20 +43,20 @@ export const MELT_STAGES: Record<MeltStage, StageStyle> = {
   },
   dripping: {
     label: "dripping",
-    color: "#9A5B12",
+    color: "#1B2A4A",
     title: "It won't last. Better act on it now.",
     hint: "",
     // A slow glow, once every 2.5 s: noticeable, not alarming.
-    badge: { base: "#FFF0B8", glow: "#FFD43B", pulseMs: 2500 },
+    badge: { base: "#FBF3A6", glow: "#F6E82C", pulseMs: 2500 },
   },
   last_day: {
     label: "last day",
-    color: "#FFE14D",
+    color: "#F6E82C",
     // Without a save to time, e.g. in the stage explainer; stageCopy() has the hours.
     title: "Expiring today. Decide now or it fades.",
     hint: "",
     // A fast blink, once a second (0.5 s in, 0.5 s out): urgent.
-    badge: { base: "#B3261E", glow: "#FF3B2F", pulseMs: 1000 },
+    badge: { base: "#B8360F", glow: "#E2551A", pulseMs: 1000 },
   },
 };
 
@@ -266,8 +266,8 @@ export function Ember({
 }
 
 const styles = StyleSheet.create({
-  word: { fontFamily: handFont, transform: [{ rotate: "-3deg" }] },
-  badge: { alignSelf: "flex-start", overflow: "hidden", transform: [{ rotate: "-3deg" }] },
+  word: { fontFamily: handFont },
+  badge: { alignSelf: "flex-start", overflow: "hidden" },
   badgeCenter: { alignSelf: "center" },
   untilted: { transform: [] },
   dots: { flexDirection: "row", gap: 4 },

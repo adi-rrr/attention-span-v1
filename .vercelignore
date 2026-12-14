@@ -1,0 +1,15 @@
+# Never upload local secrets; Vercel has its own environment variables.
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Not needed to build the site or the API.
+business-plan
+design
+pitch
+docs
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/dist
+node_modules

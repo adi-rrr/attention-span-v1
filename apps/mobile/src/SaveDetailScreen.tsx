@@ -10,14 +10,17 @@ import { Text, TextInput, shadow } from "./theme";
 import { api } from "./api";
 import { confirmDestructive } from "./confirm";
 import { displayTitle } from "./text";
-import { letGo, markDone } from "./lifecycle";
-import { FolderPickerModal } from "./components/FolderPickerModal";
+import { labelOf, useCategories } from "./categories";
+import { letGo, markDone, platformLabel, setCategory } from "./lifecycle";
+import { CategoryPicker } from "./components/CategoryPicker";
 import { PostViewer, canViewPost } from "./components/PostViewer";
 import { ReminderPickerModal } from "./components/ReminderPickerModal";
 import { formatReminderTime } from "./reminders/format";
 import { cancelLocalReminder } from "./reminders/notifications";
 import { cancelSaveReminder, upsertSaveReminder } from "./reminders/sync";
-import type { Folder, SaveDetail } from "./types";
+import type { CategoryKey, SaveDetail } from "./types";
+import { StudyScreen } from "./StudyScreen";
+import { STUDY_CATEGORIES } from "./study";
 
 type Props = {
   saveId: string;
@@ -25,8 +28,8 @@ type Props = {
 };
 
 export function SaveDetailScreen({ saveId, onClose }: Props) {
+  const categories = useCategories();
   const [save, setSave] = useState<SaveDetail | null>(null);
-  const [folders, setFolders] = useState<Folder[]>([]);
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -35,17 +38,15 @@ export function SaveDetailScreen({ saveId, onClose }: Props) {
   const [viewing, setViewing] = useState(false);
   const [picker, setPicker] = useState(false);
   const [reminderPicker, setReminderPicker] = useState(false);
+  // Long content opens as ~20-minute sessions with recall (StudyScreen).
+  const [studying, setStudying] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [detail, folderRes] = await Promise.all([
-        api<SaveDetail>(`/saves/${saveId}`),
-        api<{ items: Folder[] }>("/folders"),
-      ]);
+      const detail = await api<SaveDetail>(`/saves/${saveId}`);
       setSave(detail);
       setNote(detail.user_note ?? "");
-      setFolders(folderRes.items);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load save");
     } finally {
@@ -69,6 +70,21 @@ export function SaveDetailScreen({ saveId, onClose }: Props) {
       else await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Update failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // The same categories as the inbox and Kept, so a change here moves it in Kept.
+  async function changeCategory(key: CategoryKey) {
+    setPicker(false);
+    setBusy(true);
+    setError(null);
+    try {
+      await setCategory(saveId, key);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't change the category");
     } finally {
       setBusy(false);
     }
@@ -128,6 +144,19 @@ export function SaveDetailScreen({ saveId, onClose }: Props) {
     );
   }
 
+  if (studying) {
+    return (
+      <StudyScreen
+        saveId={saveId}
+        saveTitle={displayTitle(save)}
+        onClose={() => {
+          setStudying(false);
+          void load();
+        }}
+      />
+    );
+  }
+
   return (
     <View style={styles.wrap}>
       <View pointerEvents="none" style={styles.glow} />
@@ -170,12 +199,8 @@ export function SaveDetailScreen({ saveId, onClose }: Props) {
               {displayTitle(save)}
             </Text>
             <Text style={styles.meta}>
-              {save.platform}
-              {save.content_kind ? ` · ${save.content_kind}` : ""}
+              {platformLabel(save.platform)} · {labelOf(categories, save.category ?? "other")}
               {save.status === "done" ? " · Done" : ""}
-            </Text>
-            <Text style={styles.meta}>
-              {save.folder_path || "Uncategorized"}
             </Text>
           </View>
         </View>
@@ -189,13 +214,24 @@ export function SaveDetailScreen({ saveId, onClose }: Props) {
           </Pressable>
         ) : null}
 
+        {STUDY_CATEGORIES.has(save.category ?? "") || save.plan_text?.startsWith("Session ") ? (
+          <Pressable
+            style={[styles.btn, styles.btnPrimary]}
+            onPress={() => setStudying(true)}
+          >
+            <Text style={styles.btnPrimaryText}>
+              {save.plan_text?.startsWith("Session ") ? "Open sessions" : "Make it sessions"}
+            </Text>
+          </Pressable>
+        ) : null}
+
         <Text style={styles.section}>Note</Text>
         <TextInput
           style={styles.note}
           value={note}
           onChangeText={setNote}
           placeholder="Add a note…"
-          placeholderTextColor="#8C7E72"
+          placeholderTextColor="#6B7790"
           multiline
         />
         <Pressable
@@ -207,10 +243,11 @@ export function SaveDetailScreen({ saveId, onClose }: Props) {
         </Pressable>
 
         <Pressable
-          style={[styles.btn, styles.btnGhost]}
+          style={[styles.btn, styles.btnGhost, busy && styles.disabled]}
           onPress={() => setPicker(true)}
+          disabled={busy}
         >
-          <Text style={styles.btnGhostText}>Move to folder</Text>
+          <Text style={styles.btnGhostText}>Change category</Text>
         </Pressable>
 
         <Text style={styles.section}>Reminder</Text>
@@ -248,19 +285,11 @@ export function SaveDetailScreen({ saveId, onClose }: Props) {
         </Pressable>
       </ScrollView>
 
-      <FolderPickerModal
+      <CategoryPicker
         visible={picker}
-        title="Move save to"
-        folders={folders}
-        allowUncategorized
-        selectedId={save.folder_id ?? null}
+        selected={save.category ?? "other"}
+        onPick={(key) => void changeCategory(key)}
         onClose={() => setPicker(false)}
-        onSelect={(id) => {
-          setPicker(false);
-          void patch({ folder_id: id });
-        }}
-        onFoldersChange={setFolders}
-        confirmLabel="Move here"
       />
       <ReminderPickerModal
         visible={reminderPicker}
@@ -325,7 +354,7 @@ const styles = StyleSheet.create({
     width: 320,
     height: 320,
     borderRadius: 160,
-    backgroundColor: "#FFD9B8",
+    backgroundColor: "#FFE1CC",
     opacity: 0.45,
   },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
@@ -339,26 +368,26 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#FBF8F3",
+    backgroundColor: "#F4F6FA",
     alignItems: "center",
     justifyContent: "center",
   },
-  roundBtnText: { fontSize: 20, color: "#1C1410" },
+  roundBtnText: { fontSize: 20, color: "#1B2A4A" },
   roundSpacer: { width: 44 },
   whenPill: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: "#FBF8F3",
+    backgroundColor: "#F4F6FA",
   },
-  whenPillText: { fontSize: 13, fontWeight: "700", color: "#1C1410" },
+  whenPillText: { fontSize: 13, fontWeight: "700", color: "#1B2A4A" },
   scroll: { paddingBottom: 40 },
   quoteLead: {
     marginTop: 28,
     textAlign: "center",
     fontSize: 15,
     fontWeight: "600",
-    color: "#3A2D25",
+    color: "#2E3D5C",
   },
   quote: {
     marginTop: 12,
@@ -369,7 +398,7 @@ const styles = StyleSheet.create({
     lineHeight: 34,
     fontWeight: "800",
     letterSpacing: -0.6,
-    color: "#1C1410",
+    color: "#1B2A4A",
   },
   saveCard: {
     flexDirection: "row",
@@ -377,51 +406,50 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderRadius: 24,
-    backgroundColor: "#FBF8F3",
+    backgroundColor: "#F4F6FA",
     ...shadow,
   },
   thumb: {
     width: 60,
     height: 60,
     borderRadius: 18,
-    backgroundColor: "#FFD9B8",
+    backgroundColor: "#FFE1CC",
   },
   saveCardBody: { flex: 1 },
-  title: { fontSize: 15, lineHeight: 20, fontWeight: "700", color: "#1C1410" },
+  title: { fontSize: 15, lineHeight: 20, fontWeight: "700", color: "#1B2A4A" },
   meta: {
     marginTop: 2,
     fontSize: 12,
-    color: "#6B5A50",
+    color: "#4A5873",
     textTransform: "capitalize",
   },
   error: { color: "#B3261E", marginBottom: 8 },
-  link: { marginTop: 12, color: "#1C1410", fontWeight: "600" },
+  link: { marginTop: 12, color: "#1B2A4A", fontWeight: "600" },
   linkBtn: {
     marginTop: 14,
-    backgroundColor: "#FBF8F3",
+    backgroundColor: "#F4F6FA",
     minHeight: 48,
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
   },
-  linkBtnText: { color: "#1C1410", fontWeight: "600", fontSize: 15 },
-  section: {
+  linkBtnText: { color: "#1B2A4A", fontWeight: "600", fontSize: 15 },  section: {
     marginTop: 22,
     marginBottom: 8,
     fontSize: 13,
     fontWeight: "700",
-    color: "#6B5A50",
+    color: "#4A5873",
 
   },
   note: {
     minHeight: 88,
     borderWidth: 1,
-    borderColor: "#DCD3C8",
+    borderColor: "#E3E8F0",
     borderRadius: 18,
     padding: 12,
-    backgroundColor: "#FBF8F3",
+    backgroundColor: "#F4F6FA",
     fontSize: 16,
-    color: "#1C1410",
+    color: "#1B2A4A",
     textAlignVertical: "top",
   },
   btn: {
@@ -431,10 +459,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  btnPrimary: { backgroundColor: "#1C1410", minHeight: 56 },
+  btnPrimary: { backgroundColor: "#1B2A4A", minHeight: 56 },
   btnPrimaryText: { color: "#FFF", fontWeight: "700", fontSize: 16 },
-  btnGhost: { backgroundColor: "#FBF8F3" },
-  btnGhostText: { color: "#1C1410", fontWeight: "600" },
+  btnGhost: { backgroundColor: "#F4F6FA" },
+  btnGhostText: { color: "#1B2A4A", fontWeight: "600" },
   btnDanger: { backgroundColor: "#FBE3DF" },
   btnDangerText: { color: "#B3261E", fontWeight: "600" },
   disabled: { opacity: 0.5 },

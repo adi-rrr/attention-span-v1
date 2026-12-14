@@ -8,6 +8,10 @@ import { cancelReminder } from "../services/reminders.js";
 import { getLifecycleSettings, logSaveEvent } from "../services/lifecycle.js";
 import { aiShortTitle, quickShortTitle } from "../services/titles.js";
 import { categorizeSave } from "../services/categories.js";
+import { storeSaveMedia } from "../services/media.js";
+import { canonicalInstagram, resolveInstagramShareLink } from "../services/instagramLinks.js";
+
+export { canonicalInstagram, resolveInstagramShareLink };
 import { readScreenshot } from "../services/screenshots.js";
 
 const SAVE_LIST_FIELDS = `id, platform, status, source_url, title, short_title, user_note,
@@ -126,23 +130,6 @@ function canonicalLink(url: string): string {
   }
 }
 
-/**
- * One link per Instagram post. Every share adds its own tracking code
- * (?igsh=…, ?psln=…), so the same post would otherwise save twice. Returns
- * the post's shortcode and a clean link, e.g. https://www.instagram.com/reel/ABC/.
- */
-export function canonicalInstagram(url: string): { code: string | null; url: string } {
-  try {
-    const u = new URL(url);
-    const m = u.pathname.match(/^\/(?:[^/]+\/)?(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
-    if (!m) return { code: null, url: `${u.origin}${u.pathname}` };
-    const kind = m[1] === "reels" ? "reel" : m[1];
-    return { code: m[2], url: `https://www.instagram.com/${kind}/${m[2]}/` };
-  } catch {
-    return { code: null, url };
-  }
-}
-
 export const savesRoutes: FastifyPluginAsync = async (app) => {
   app.get("/saves", async (req) => {
     const userId = requireUserId(req);
@@ -217,6 +204,9 @@ export const savesRoutes: FastifyPluginAsync = async (app) => {
     }
 
     if (body.source_url) {
+      if (isInstagramUrl(body.source_url)) {
+        body.source_url = await resolveInstagramShareLink(body.source_url);
+      }
       const canonical = isInstagramUrl(body.source_url)
         ? canonicalInstagram(body.source_url)
         : { code: null, url: canonicalLink(body.source_url) };
@@ -294,6 +284,10 @@ export const savesRoutes: FastifyPluginAsync = async (app) => {
     if (title) void aiShortTitle(userId, id);
     // AI category, event date and place; this also sets the category's expiry.
     void categorizeSave(userId, id);
+    // The post's cover or carousel slides for the sorting card.
+    if (body.platform === "instagram" && body.source_url) {
+      void storeSaveMedia(id, body.source_url);
+    }
 
     return reply.code(201).send(rows[0]);
   });
@@ -372,6 +366,7 @@ export const savesRoutes: FastifyPluginAsync = async (app) => {
       `SELECT s.id, s.platform, s.status, s.source_url, s.title, s.short_title, s.user_note,
               s.folder_id, s.folder_path, s.content_kind, s.offline_policy,
               s.expires_at, s.plan_text, s.plan_at, s.takeaway,
+              s.category, s.category_source,
               s.created_at, s.updated_at,
               CASE WHEN r.id IS NULL THEN NULL ELSE json_build_object(
                 'id', r.id,

@@ -171,11 +171,13 @@ export async function authenticate(req: FastifyRequest): Promise<string | null> 
 
   const { sub, email } = await verifyToken(token);
 
-  // Invite-only: when a list is set, only those emails get in.
+  // Open sign-up by default. Set INVITE_ONLY=true to let in only
+  // ALLOWED_EMAILS (plus the owner) again.
   const allowed = emailList(process.env.ALLOWED_EMAILS);
   const owner = process.env.OWNER_EMAIL?.trim().toLowerCase();
   if (owner) allowed.add(owner);
-  if (allowed.size > 0 && (!email || !allowed.has(email))) {
+  const inviteOnly = process.env.INVITE_ONLY?.trim().toLowerCase() === "true";
+  if (inviteOnly && (!email || !allowed.has(email))) {
     throw authError(403, "NOT_INVITED", "This email hasn't been invited yet.");
   }
 
