@@ -1,4 +1,5 @@
 import { api } from "../api";
+import { posthog } from "../posthog";
 import {
   cancelLocalReminder,
   scheduleLocalReminder,
@@ -26,6 +27,10 @@ export async function upsertSaveReminder(input: {
     title: input.title,
     body: input.body,
     fireAt: input.fireAt,
+  });
+  posthog?.capture("reminder_set", {
+    created_from: input.createdFrom ?? "manual",
+    notified,
   });
   return { reminder, notified };
 }

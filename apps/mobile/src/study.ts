@@ -1,4 +1,5 @@
 import { api } from "./api";
+import { posthog } from "./posthog";
 
 /** Long content as ~20-minute sittings with recall (docs/action-loop.md). */
 
@@ -59,8 +60,14 @@ const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export const fetchStudy = (saveId: string) => api<StudyPlan>(`/saves/${saveId}/study`);
 
-export const buildStudy = (saveId: string) =>
-  api<StudyPlan>(`/saves/${saveId}/study/build`, { method: "POST", body: "{}" });
+export const buildStudy = async (saveId: string) => {
+  const plan = await api<StudyPlan>(`/saves/${saveId}/study/build`, { method: "POST", body: "{}" });
+  posthog?.capture("study_sessions_built", {
+    session_count: plan.sessions.length,
+    word_count: plan.transcript?.word_count ?? null,
+  });
+  return plan;
+};
 
 export const pasteText = (saveId: string, text: string) =>
   api(`/saves/${saveId}/transcript`, { method: "PUT", body: JSON.stringify({ text }) });
@@ -73,19 +80,28 @@ export const scheduleStudy = (saveId: string, start: Date, everyDays: number) =>
 
 export const fetchSession = (id: string) => api<SessionDetail>(`/sessions/${id}`);
 
-export const finishSession = (id: string) =>
-  api<{ all_done: boolean; recall: RecallItem[] }>(`/sessions/${id}/done`, {
+export const finishSession = async (id: string) => {
+  const res = await api<{ all_done: boolean; recall: RecallItem[] }>(`/sessions/${id}/done`, {
     method: "POST",
     body: JSON.stringify({ timezone: tz() }),
   });
+  posthog?.capture("study_session_completed", {
+    all_done: res.all_done,
+    recall_count: res.recall.length,
+  });
+  return res;
+};
 
 export const fetchDueRecall = () => api<{ items: RecallItem[]; due: number }>(`/recall/due`);
 
-export const answerRecall = (id: string, result: RecallResult, userAnswer?: string) =>
-  api(`/recall/${id}`, {
+export const answerRecall = async (id: string, result: RecallResult, userAnswer?: string) => {
+  const res = await api(`/recall/${id}`, {
     method: "POST",
     body: JSON.stringify({ result, user_answer: userAnswer || undefined }),
   });
+  posthog?.capture("recall_answered", { result });
+  return res;
+};
 
 export const fetchMemories = () => api<{ items: Memory[] }>(`/memories`);
 export const fetchThrowbacks = () => api<{ items: Memory[] }>(`/memories/throwbacks`);

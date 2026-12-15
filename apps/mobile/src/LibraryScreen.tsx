@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { Text, TextInput, colors, handFont, shadow } from "./theme";
 import { api } from "./api";
+import { posthog } from "./posthog";
 import { labelOf, renameCategoryEverywhere, useCategories } from "./categories";
 import { confirmDestructive } from "./confirm";
 import { displayTitle } from "./text";
@@ -60,7 +61,12 @@ export function LibraryScreen({ onOpenSave }: Props) {
     setSearching(true);
     setError(null);
     try {
-      setResults(await searchSaves(term));
+      const found = await searchSaves(term);
+      setResults(found);
+      posthog?.capture("saves_searched", {
+        query_length: term.length,
+        result_count: found.length,
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Search failed");
       setResults([]);
@@ -166,6 +172,10 @@ export function LibraryScreen({ onOpenSave }: Props) {
     try {
       await cancelLocalReminder(save.id);
       await api(`/saves/${save.id}`, { method: "DELETE" });
+      posthog?.capture("save_deleted", {
+        platform: save.platform,
+        category: save.category ?? null,
+      });
       setSaveSheet(null);
       await refresh();
     } catch (e) {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ember } from "./doodles";
 import { sendCode, verifyCode } from "./session";
+import { posthog } from "./posthog";
 import { Text, TextInput, colors, handFont } from "./theme";
 
 type Step = "email" | "code";
@@ -48,6 +49,7 @@ export function SignInScreen({ initialMode = "login", onBack }: Props) {
     setError(null);
     try {
       await sendCode(email);
+      posthog?.capture("sign_in_code_requested", { mode });
       setStep("code");
       setNotice(`We sent a code to ${email.trim().toLowerCase()}.`);
     } catch (e) {
@@ -64,7 +66,9 @@ export function SignInScreen({ initialMode = "login", onBack }: Props) {
     try {
       // On success the session listener in App swaps this screen out.
       await verifyCode(email, code);
+      posthog?.capture("sign_in_completed", { mode });
     } catch (e) {
+      posthog?.logger.warn("sign in code verification failed", { mode });
       setError(e instanceof Error ? e.message : "That code didn't work.");
       setBusy(false);
     }

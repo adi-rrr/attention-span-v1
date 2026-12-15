@@ -10,6 +10,9 @@ import {
   View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { PostHogProvider } from "posthog-react-native";
+import type { Session } from "@supabase/supabase-js";
+import { posthog } from "./src/posthog";
 import { Text, colors, fontAssets } from "./src/theme";
 import { InboxScreen } from "./src/InboxScreen";
 import { DecideScreen } from "./src/DecideScreen";
@@ -70,9 +73,19 @@ const SUBTITLE: Record<Tab, string> = {
 
 /** Real per-device insets: status bar, camera cutout and gesture bar. */
 export default function App() {
+  const screens = <AppScreens />;
   return (
     <SafeAreaProvider>
-      <AppScreens />
+      {posthog ? (
+        <PostHogProvider
+          client={posthog}
+          autocapture={{ captureScreens: false, captureTouches: true }}
+        >
+          {screens}
+        </PostHogProvider>
+      ) : (
+        screens
+      )}
     </SafeAreaProvider>
   );
 }
@@ -119,10 +132,51 @@ function AppScreens() {
     if (signedIn) setAuthView("welcome");
   }, [signedIn]);
 
+  // The Supabase user id is the stable distinct id. Identify once per user
+  // (session events also fire on token refresh) and reset on sign-out.
+  const identifiedId = useRef<string | null>(null);
+  const syncIdentity = useCallback((s: Session | null) => {
+    const user = s?.user;
+    if (user?.id) {
+      if (identifiedId.current !== user.id) {
+        identifiedId.current = user.id;
+        posthog?.identify(user.id, user.email ? { email: user.email } : undefined);
+      }
+    } else if (identifiedId.current) {
+      identifiedId.current = null;
+      posthog?.reset();
+    }
+  }, []);
+
+  // No router here, so screen views are tracked by hand from the visible state.
+  const screenName =
+    signedIn === null
+      ? null
+      : !signedIn
+        ? authView === "welcome"
+          ? "welcome"
+          : "sign_in"
+        : decideFrom !== null
+          ? "decide"
+          : detailSaveId
+            ? "save_detail"
+            : tab === "mirror" && outcome
+              ? "mirror_outcomes"
+              : tab;
+  useEffect(() => {
+    if (screenName) posthog?.screen(screenName);
+  }, [screenName]);
+
   useEffect(() => {
     if (!authEnabled) return;
-    void getSession().then((s) => setSignedIn(Boolean(s)));
-    const stopSession = onSessionChange((s) => setSignedIn(Boolean(s)));
+    void getSession().then((s) => {
+      syncIdentity(s);
+      setSignedIn(Boolean(s));
+    });
+    const stopSession = onSessionChange((s) => {
+      syncIdentity(s);
+      setSignedIn(Boolean(s));
+    });
     // The API said the session is gone (expired or revoked): sign in again.
     const stopRequired = onSignInRequired(() => {
       forgetShareKey();
@@ -133,7 +187,7 @@ function AppScreens() {
       stopSession();
       stopRequired();
     };
-  }, []);
+  }, [syncIdentity]);
 
   // Post images are fetched on the server after the inbox loads (a few
   // seconds each). While some are still on their way, reload the inbox
@@ -347,7 +401,10 @@ function AppScreens() {
               {authEnabled ? (
                 <Pressable
                   style={styles.signOut}
-                  onPress={() => void releaseShareKey().finally(() => void signOut())}
+                  onPress={() => {
+                    posthog?.capture("user_signed_out");
+                    void releaseShareKey().finally(() => void signOut());
+                  }}
                   accessibilityRole="button"
                 >
                   <Text style={styles.signOutText}>Sign out</Text>

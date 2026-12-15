@@ -1,4 +1,5 @@
 import { api } from "../api";
+import { posthog } from "../posthog";
 import type { SavePlatform } from "./platform";
 import type { Save } from "../types";
 
@@ -19,11 +20,29 @@ export async function createSave(input: CreateSaveInput): Promise<Save> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SAVE_TIMEOUT_MS);
   try {
-    return await api<Save>("/saves", {
+    const save = await api<Save>("/saves", {
       method: "POST",
       body: JSON.stringify(input),
       signal: controller.signal,
     });
+    posthog?.logger.info("save created", {
+      platform: input.platform,
+      client: input.client ?? "app",
+    });
+    posthog?.capture("save_created", {
+      platform: input.platform,
+      client: input.client ?? "app",
+      category: save.category ?? null,
+    });
+    return save;
+  } catch (e) {
+    // Error name only: messages can carry user-supplied URLs.
+    posthog?.logger.error("save create failed", {
+      platform: input.platform,
+      error_name: e instanceof Error ? e.name : "unknown",
+      timed_out: controller.signal.aborted,
+    });
+    throw e;
   } finally {
     clearTimeout(timer);
   }
@@ -36,11 +55,17 @@ export async function uploadScreenshot(image: string): Promise<Save> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS);
   try {
-    return await api<Save>("/saves/upload", {
+    const save = await api<Save>("/saves/upload", {
       method: "POST",
       body: JSON.stringify({ image }),
       signal: controller.signal,
     });
+    posthog?.capture("save_created", {
+      platform: "screenshot",
+      client: "web",
+      category: save.category ?? null,
+    });
+    return save;
   } finally {
     clearTimeout(timer);
   }
