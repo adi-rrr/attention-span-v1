@@ -1,4 +1,5 @@
 import { api } from "./api";
+import { posthog } from "./posthog";
 import type {
   Category,
   CategoryKey,
@@ -14,18 +15,21 @@ export function fetchInbox() {
 }
 
 /** `decisionMs`: how long the user took to decide, for the sorting estimate. */
-export function markDone(saveId: string, decisionMs?: number) {
-  return api<{ id: string; status: string }>(`/saves/${saveId}/done`, {
+export async function markDone(saveId: string, decisionMs?: number) {
+  const res = await api<{ id: string; status: string }>(`/saves/${saveId}/done`, {
     method: "POST",
     body: JSON.stringify({ decision_ms: decisionMs }),
   });
+  posthog?.capture("save_marked_done", { decision_ms: decisionMs ?? null });
+  return res;
 }
 
-export function letGo(saveId: string, decisionMs?: number) {
-  return api<void>(`/saves/${saveId}/let-go`, {
+export async function letGo(saveId: string, decisionMs?: number) {
+  await api<void>(`/saves/${saveId}/let-go`, {
     method: "POST",
     body: JSON.stringify({ decision_ms: decisionMs }),
   });
+  posthog?.capture("save_let_go", { decision_ms: decisionMs ?? null });
 }
 
 /** AI starting point for "Plan it". Takeaways are always the user's own words. */
@@ -36,7 +40,7 @@ export function draftPlan(saveId: string, timezone: string) {
   });
 }
 
-export function keepSave(
+export async function keepSave(
   saveId: string,
   input: {
     mode: KeepMode;
@@ -49,17 +53,26 @@ export function keepSave(
     decision_ms?: number;
   },
 ) {
-  return api<Save>(`/saves/${saveId}/keep`, {
+  const save = await api<Save>(`/saves/${saveId}/keep`, {
     method: "POST",
     body: JSON.stringify(input),
   });
+  posthog?.capture(input.mode === "plan" ? "save_planned" : "save_distilled", {
+    platform: save.platform,
+    category: save.category ?? null,
+    decision_ms: input.decision_ms ?? null,
+    ...(input.mode === "distill" ? { keep_link: input.keep_link } : {}),
+  });
+  return save;
 }
 
-export function setCategory(saveId: string, category: CategoryKey) {
-  return api<Pick<Save, "id" | "category" | "category_source" | "expires_at">>(
+export async function setCategory(saveId: string, category: CategoryKey) {
+  const res = await api<Pick<Save, "id" | "category" | "category_source" | "expires_at">>(
     `/saves/${saveId}/category`,
     { method: "PATCH", body: JSON.stringify({ category }) },
   );
+  posthog?.capture("save_category_changed", { category });
+  return res;
 }
 
 export function fetchCategories() {
