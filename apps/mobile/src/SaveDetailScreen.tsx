@@ -20,6 +20,7 @@ import { cancelLocalReminder } from "./reminders/notifications";
 import { cancelSaveReminder, upsertSaveReminder } from "./reminders/sync";
 import type { CategoryKey, SaveDetail } from "./types";
 import { StudyScreen } from "./StudyScreen";
+import { STUDY_SESSIONS } from "./features";
 import { STUDY_CATEGORIES } from "./study";
 
 type Props = {
@@ -214,7 +215,8 @@ export function SaveDetailScreen({ saveId, onClose }: Props) {
           </Pressable>
         ) : null}
 
-        {STUDY_CATEGORIES.has(save.category ?? "") || save.plan_text?.startsWith("Session ") ? (
+        {STUDY_SESSIONS &&
+        (STUDY_CATEGORIES.has(save.category ?? "") || save.plan_text?.startsWith("Session ")) ? (
           <Pressable
             style={[styles.btn, styles.btnPrimary]}
             onPress={() => setStudying(true)}

@@ -13,6 +13,7 @@ import { fetchJournal, letGo } from "./lifecycle";
 import { displayTitle } from "./text";
 import { Ember } from "./doodles";
 import { JournalLoop } from "./components/JournalLoop";
+import { STUDY_SESSIONS } from "./features";
 import { Text, colors, handFont } from "./theme";
 import type { Save } from "./types";
 
@@ -62,7 +63,7 @@ export function JournalScreen() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
     >
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <JournalLoop refreshKey={refreshKey} />
+      {STUDY_SESSIONS ? <JournalLoop refreshKey={refreshKey} /> : null}
       {loading && items.length === 0 ? (
         <ActivityIndicator color={colors.accent} style={{ marginTop: 24 }} />
       ) : null}
